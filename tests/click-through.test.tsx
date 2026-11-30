@@ -64,12 +64,15 @@ function recordedSiteApi(refreshed = false): Record<string, Recorded> {
   }
 }
 
+const fetchOptions: { path: string; init?: RequestInit & { next?: { revalidate?: number } } }[] = []
+
 function replay(recorded: Record<string, Recorded>) {
   const calls: string[] = []
-  vi.stubGlobal("fetch", async (input: string) => {
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit & { next?: { revalidate?: number } }) => {
     const url = new URL(input)
     const path = `${url.pathname.replace(/^\/api\/projects\/[^/]+/, "")}${url.search}`
     calls.push(path)
+    fetchOptions.push({ path, init })
     const json = ({ status, body }: Recorded) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
     const answer = recorded[path]
     if (answer) return json(answer)
@@ -245,6 +248,34 @@ describe("TP.QF0.7: drafts, sitemap and the Order online link", () => {
     expect(paths).toContain("/tags/pizza-salami")
   })
 
+  // The cache and the site API disagree for up to 300 s. Cached reads (next.revalidate) answer from `cached`, fresh ones
+  // (cache: "no-store") from `now`.
+  function replayCachedAndNow(cached: Record<string, Recorded>, now: Record<string, Recorded>) {
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      const url = new URL(input)
+      const path = `${url.pathname.replace(/^\/api\/projects\/[^/]+/, "")}${url.search}`
+      const recorded = init?.cache === "no-store" ? now : cached
+      const answer = recorded[path] ?? (path.startsWith("/tag-pages/") ? { status: 404, body: notFoundFixture } : { status: 404, body: { message: "Not found." } })
+      return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "Content-Type": "application/json" } })
+    })
+  }
+
+  it("DW4: right after a draft (the cache still lists it) the home already drops the link and the sitemap the page", async () => {
+    replayCachedAndNow(recordedSiteApi(), drafted())
+    const home = await renderPage(await Home())
+    expect(links(home)).not.toContain("/tags/pizza-funghi")
+    expect((await sitemap()).map((entry) => entry.url)).not.toContain(`${SITE}/tags/pizza-funghi`)
+  })
+
+  it("DW4: right after a page goes live (the cache doesn't list it yet) the home links it and the link opens, never a 404", async () => {
+    replayCachedAndNow(drafted(), recordedSiteApi())
+    const home = await renderPage(await Home())
+    expect(links(home)).toContain("/tags/pizza-funghi")
+    expect(h1(await renderTagPage("pizza-funghi"))).toBe(funghiFixture.data.title)
+    // A slug neither list has is still the 404.
+    await expect(TagPageRoute({ params: Promise.resolve({ slug: "unknown-slug" }) })).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" })
+  })
+
   it("DW4: with the site API's list down, the home keeps /faq's links (as the dish page keeps its cached render)", async () => {
     const recorded = recordedSiteApi()
     recorded["/tag-pages?lang=de"] = { status: 500, body: {} }
@@ -274,6 +305,18 @@ describe("TP.QF0.7: drafts, sitemap and the Order online link", () => {
 
   it("DW8: the sitemap is rendered per request, never the build's version: the first fetch lists every live dish page", async () => {
     expect(sitemapDynamic).toBe("force-dynamic")
+    // Its dish list is read past the data cache (which also holds what next build fetched), as is the home's; a dish
+    // page the cached list has keeps the cached read.
+    for (const render of [() => sitemap(), async () => renderPage(await Home())]) {
+      fetchOptions.length = 0
+      await render()
+      expect(fetchOptions.find((call) => call.path === "/tag-pages?lang=de")?.init).toMatchObject({ cache: "no-store" })
+    }
+    fetchOptions.length = 0
+    await renderTagPage("pizza-salami")
+    const listReads = fetchOptions.filter((call) => call.path.startsWith("/tag-pages"))
+    expect(listReads).toHaveLength(2)
+    for (const call of listReads) expect(call.init).toMatchObject({ next: { revalidate: 300 } })
     // At build the site API had no dish pages (or was down) ...
     const atBuild = recordedSiteApi()
     atBuild["/tag-pages?lang=de"] = { status: 200, body: { data: [] } }

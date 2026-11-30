@@ -142,11 +142,12 @@ export type Menu = {
   companies: MenuCompany[]
 }
 
-async function request<T>(path: string): Promise<T | null> {
+/** `fresh`: read the site API now, past the 300 s cache (and past what `next build` cached). */
+async function request<T>(path: string, { fresh = false }: { fresh?: boolean } = {}): Promise<T | null> {
   try {
     const response = await fetch(`${BASE_URL}${path}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: REVALIDATE_SECONDS },
+      ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
       signal: AbortSignal.timeout(8000),
     })
     if (!response.ok) return null
@@ -254,14 +255,18 @@ export type TagPage = {
   updatedAt: string | null
 }
 
-/** The live dish pages in the site's language; [] when there are none, null when the site API failed. */
-export function getTagPages(language = SITE_LANGUAGE) {
-  return request<TagPageSummary[]>(`/tag-pages?lang=${encodeURIComponent(language)}`)
+/**
+ * The live dish pages in the site's language; [] when there are none, null when the site API failed. `fresh` reads the
+ * list past the cache: sitemap.xml (the first fetch after a build lists every live page) and the home FAQ's dish links
+ * (a drafted page loses its link at once), both rendered per request.
+ */
+export function getTagPages(language = SITE_LANGUAGE, options: { fresh?: boolean } = {}) {
+  return request<TagPageSummary[]>(`/tag-pages?lang=${encodeURIComponent(language)}`, options)
 }
 
 /** One live dish page; null for an unknown slug, a draft or a removed dish (404), or when the site API failed. */
-export function getTagPage(slug: string, language = SITE_LANGUAGE) {
-  return request<TagPage>(`/tag-pages/${encodeURIComponent(slug)}?lang=${encodeURIComponent(language)}`)
+export function getTagPage(slug: string, language = SITE_LANGUAGE, options: { fresh?: boolean } = {}) {
+  return request<TagPage>(`/tag-pages/${encodeURIComponent(slug)}?lang=${encodeURIComponent(language)}`, options)
 }
 
 /** One question of the home FAQ (F-TP): Max writes the four (faq_save) in the site's language. */

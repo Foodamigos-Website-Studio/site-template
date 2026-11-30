@@ -9,13 +9,14 @@ import { tagPath } from "@/lib/tag-pages"
 
 /**
  * Rendered on every request, never the version prerendered at build (TP.QF0.7 DW8): a build often runs before Max wrote
- * the dish pages, or without the site API, and that version listed no /tags page. The site API reads keep their own
- * 300 s cache, the same entries the dish pages and the home FAQ read, so the three agree on which pages are live.
+ * the dish pages, or without the site API, and that version listed no /tags page. The live dish pages are read fresh
+ * (past the 300 s cache and what the build cached), so the first fetch after a build lists every live page and a
+ * drafted page leaves at once; the home's link to it goes with the page's own 404 (both read the cached list).
  */
 export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [origin, project, menu, companies, entries, tagPages] = await Promise.all([getSiteUrl(), getProject(), getMenu(), getCompanies(), getPageMeta(), getTagPages()])
+  const [origin, project, menu, companies, entries, tagPages] = await Promise.all([getSiteUrl(), getProject(), getMenu(), getCompanies(), getPageMeta(), getTagPages(SITE_LANGUAGE, { fresh: true })])
   const paths = sitemapPaths(SITE_LANGUAGE, {
     menu: Boolean(menu?.companies.some((company) => company.menus.some((group) => group.categories.length > 0))),
     locations: Boolean(companies?.length),
