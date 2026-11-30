@@ -108,17 +108,31 @@ const DETAIL_MORE = [
   "outside", "beyond", "außerhalb",
 ]
 /**
- * Whole words: "nach" as a word beginning would also match "nachhaltig". "nach Hause" is not a place ("Liefert ihr auch
- * nach Hause?" just asks whether the restaurant delivers), so "nach" counts only when the next word isn't "hause".
+ * The words a plain "do you deliver or offer pickup?" question is made of (TP.QF0.7), as whole words: the delivery and
+ * pickup words themselves and small generic ones. A place, day or time no list can name ("to Bonn", "downtown", "ins
+ * Büro", "in the evening", "bis 22 Uhr", "Lieferzeiten") adds a word outside this list, so the question asks a detail
+ * and stays the site's own: the standard delivery or takeout question stays on the home (AC5).
  */
-const DETAIL_WORDS = new Set(["nach"])
-const NOT_A_PLACE = new Set(["hause", "haus"])
+const PLAIN_SERVICE = new Set([
+  // Delivery and pickup words.
+  "deliver", "delivers", "delivery", "deliveries", "delivering", "takeout", "takeaway", "pickup", "carryout", "collect", "pick", "up", "take", "out", "away", "go",
+  "liefert", "liefern", "liefere", "lieferung", "lieferservice", "lieferdienst", "beliefert", "beliefern", "zustellung",
+  "abholen", "abholung", "abholservice", "selbstabholung", "mitnehmen",
+  // Small generic words, English.
+  "do", "does", "you", "your", "we", "i", "me", "my", "can", "could", "is", "are", "there", "it", "a", "an", "the", "any",
+  "also", "too", "or", "and", "to", "for", "have", "has", "offer", "offers", "provide", "available", "service", "option",
+  "order", "orders", "food", "home",
+  // Small generic words, German. "nach Hause" is not a place (TP.QF0.6 review); "nach Bonn" is, through "bonn".
+  "ihr", "sie", "euch", "bei", "man", "kann", "können", "könnt", "ich", "wir", "es", "gibt", "bietet", "an", "auch",
+  "oder", "und", "ein", "eine", "einen", "einer", "der", "die", "das", "den", "dem", "habt", "haben", "ist", "zum", "zur",
+  "zu", "mir", "uns", "nach", "hause", "mein", "meine", "meinen", "bestellung", "essen", "selbst", "möglich", "sofort",
+])
 
 function asksDetail(all: readonly string[]): boolean {
   return (
     has(DETAIL, all) ||
     has(DETAIL_MORE, all) ||
-    all.some((word, i) => DETAIL_WORDS.has(word) && !NOT_A_PLACE.has(all[i + 1] ?? ""))
+    all.some((word) => !PLAIN_SERVICE.has(word))
   )
 }
 

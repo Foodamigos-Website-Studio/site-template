@@ -631,3 +631,74 @@ describe("merge with the home's own questions: delivery details (TP.QF0.6)", () 
     expect(new Set(names).size).toBe(7)
   })
 })
+
+// TP.QF0.7 (found in TP.7 run 5): a question about one place, day or time that no detail word list named ("to Bonn",
+// "downtown", "ins Büro", "in the evening", "bis 22 Uhr") took the delivery or takeout slot, so the home had 4 items and
+// no "Do you offer delivery or takeout?" / "Liefert ihr oder kann ich abholen?" (AC5). Now only a plain delivery or pickup
+// question takes that slot: every other word must be a small generic one ("do", "you", "auch", "bei euch", ...).
+describe("merge with the home's own questions: a place or time is a delivery detail (TP.QF0.7)", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const details = [
+    ["en", "Do you deliver to Bonn?"],
+    ["en", "Do you deliver in Bonn?"],
+    ["en", "Do you deliver to Cleveland?"],
+    ["en", "Do you deliver to University Circle?"],
+    ["en", "Do you deliver downtown?"],
+    ["en", "Do you deliver to my office?"],
+    ["en", "Do you deliver to offices?"],
+    ["en", "Can you deliver to my hotel?"],
+    ["en", "Do you deliver in the evening?"],
+    ["en", "Do you deliver after 10pm?"],
+    ["en", "Do you have delivery times?"],
+    ["de", "Liefert ihr auch abends?"],
+    ["de", "Liefert ihr am Abend?"],
+    ["de", "Liefert ihr bis 22 Uhr?"],
+    ["de", "Liefert ihr in die Südstadt?"],
+    ["de", "Liefert ihr ins Büro?"],
+    ["de", "Liefert ihr auch ins Büro?"],
+    ["de", "Liefert ihr auch zu mir ins Hotel?"],
+    ["de", "Gibt es Lieferzeiten?"],
+  ] as const
+
+  it.each(details)("keeps the %s question %j as its own and all four standard questions (5 items, AC5)", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "No." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+    expect(items[0].answer).toBe("No.")
+    expect(items[1].links).toEqual([{ label: "Poke Bowl", path: "/tags/poke-bowl" }])
+  })
+
+  // The plain wordings, also with small generic words, still answer the delivery or takeout question.
+  it.each([
+    ["en", "Do you deliver?"],
+    ["en", "Do you also offer delivery?"],
+    ["en", "Do you have a delivery service?"],
+    ["en", "Can I pick up my order?"],
+    ["en", "Do you do takeaway?"],
+    ["en", "Is pickup available?"],
+    ["de", "Liefert ihr?"],
+    ["de", "Liefern Sie auch?"],
+    ["de", "Gibt es einen Lieferdienst?"],
+    ["de", "Kann man bei euch abholen?"],
+    ["de", "Ist Abholung möglich?"],
+    ["de", "Kann ich mein Essen auch selbst abholen?"],
+    ["de", "Liefert ihr auch zu mir nach Hause?"],
+  ] as const)("still takes the %s home's %j as the delivery or takeout question", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site).filter((_, i) => i !== 2)])
+  })
+
+  it.each([
+    ["de", ["Liefert ihr nach Bonn?", "Liefert ihr ins Büro?", "Liefert ihr bis 22 Uhr?"]],
+    ["en", ["Do you deliver to Bonn?", "Do you deliver downtown?", "Do you deliver after 10pm?"]],
+  ] as const)("renders a %s home with these questions plus all four standard ones, one FAQPage without duplicates", async (language, own) => {
+    const site = language === "de" ? standard : english
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: own.map((question) => ({ question, answer: "No." })) })
+    expect(html.match(/<details>/g)).toHaveLength(7)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([...own, ...questions(site)])
+  })
+})
