@@ -34,13 +34,16 @@ const english: SiteFaqItem[] = [
 const OWN_ANSWER = "Own answer."
 const GROUPS = ["service", "areas", "meals", "known_for", "none", "either"] as const
 
-/** The test's own reading of "near-exact": the same words, or every word of the shorter question (2+) in the longer one. */
+/**
+ * The test's own reading of "near-exact": the same words, or every word of the own question (2+) in the standard one.
+ * Only the own question may be the shorter one: a standard question plus a detail is another question (TP.QF0.12).
+ */
 function words(text: string): Set<string> {
   return new Set(text.normalize("NFKC").toLocaleLowerCase().split(/[\p{P}\p{S}\s]+/u).filter((word) => word !== ""))
 }
 function nearExact(own: string, standard: string): boolean {
-  const [shorter, longer] = [words(own), words(standard)].sort((a, b) => a.size - b.size)
-  return shorter.size >= 2 && [...shorter].every((word) => longer.has(word))
+  const [shorter, longer] = [words(own), words(standard)]
+  return shorter.size >= 2 && shorter.size <= longer.size && [...shorter].every((word) => longer.has(word))
 }
 
 function merged({ lang, question }: Wording) {
@@ -144,6 +147,41 @@ describe("home FAQ wording corpus: all 500 together (TP.QF0.11)", () => {
       const { site, items } = merged({ lang, question, expected: "none" })
       expect(items.map((item) => item.question)).toEqual(expectedQuestions(site, question, null))
       expect(items[0].links ?? []).toEqual([])
+    }
+  })
+})
+
+describe("home FAQ: an own question with a detail added to a standard question (TP.QF0.12, TP.7 run 8)", () => {
+  // Found in TP.7 run 8: these own questions hold every word of a standard question plus a day, time, fee or "today"
+  // detail. They ask a different question, so all four standard questions stay (5 items, AC5, AC8, never-drop rule).
+  const longer = [
+    ["en", "Do you offer delivery or takeout on Christmas Day?"],
+    ["en", "Do you offer delivery or takeout after midnight?"],
+    ["en", "What areas do you serve after 10 pm?"],
+    ["en", "What areas do you serve and what is the delivery fee?"],
+    ["de", "Liefert ihr am Sonntag oder kann ich abholen?"],
+    ["de", "Liefert ihr oder kann ich abholen an Feiertagen?"],
+    ["de", "In welche Gegenden liefert ihr nach 22 Uhr?"],
+    ["de", "In welche Gegenden liefert ihr kostenlos?"],
+    ["de", "Welche Gerichte gibt es bei euch heute?"],
+  ] as const
+
+  it.each(longer)("keeps all four standard questions next to the %s home's %j without key", (lang, question) => {
+    const { site, items } = merged({ lang, question, expected: "none" })
+    expect(items.map((item) => item.question)).toEqual(expectedQuestions(site, question, null))
+    expect(check({ lang, question, expected: "none" })).toBe("repeat")
+  })
+
+  it("still lets an own question equal to or shorter than a standard one stand in for it (E5)", () => {
+    for (const [lang, question, key] of [
+      ["en", "Do you offer delivery?", "service"],
+      ["en", "Do you offer delivery or takeout?", "service"],
+      ["en", "What areas do you serve", "areas"],
+      ["de", "Liefert ihr oder kann ich abholen?", "service"],
+      ["de", "In welche Gegenden liefert ihr?", "areas"],
+      ["de", "Welche Gerichte gibt es bei euch?", "meals"],
+    ] as const) {
+      expect(check({ lang, question, expected: key })).toBe("merged")
     }
   })
 })

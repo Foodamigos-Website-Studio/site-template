@@ -3,7 +3,8 @@
 // second FAQ block, so there is one FAQPage). Give each of your own items that answers a standard question its `key`:
 // "known_for", "meals", "service" (delivery or takeout) or "areas"; then that standard question isn't added twice and
 // the dish links go under your known-for question. Without `key`, only the same question (or the same in fewer words,
-// "Do you offer delivery?") stands in for a standard one; any other own question shows next to all four (TP.QF0.11).
+// "Do you offer delivery?") stands in for a standard one; any other own question, a longer one that adds a detail
+// ("Do you offer delivery or takeout on Christmas Day?", TP.QF0.12) included, shows next to all four (TP.QF0.11).
 // Through FaqBlock, so the markup and the JSON-LD match the coupons page.
 // A dish page that left live (GET /tag-pages) loses its link here at once, no later than it 404s and leaves the sitemap.
 // The template adds no FAQ text: with /faq failed or empty (and no extraItems) the section is left out, heading and all.
