@@ -57,6 +57,8 @@ const AREA = [
   "area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz",
   // TP.QF0.5: "What locations do you deliver to?", "What's your delivery radius?", "In welche Orte liefert ihr?".
   "location", "radius", "ort",
+  // TP.QF0.8: "Which cities / towns do you deliver to?", "In welche Städte liefert ihr?".
+  "city", "cities", "town", "village", "stadt", "städt", "dorf", "dörf",
 ]
 /** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4), "Lieferort". */
 const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte"]
@@ -67,11 +69,10 @@ const AREA_VERBS = ["serve", "serving", "cover", "reach", "bedien", "versorg", "
 /** Whole words: "wo" as a word beginning would also match "Woche". */
 const WHERE = new Set(["where", "wo", "wohin", ...FAR])
 /**
- * Towns asked with what or which and a delivery word are the areas question (TP.QF0.8 run 5): "Which cities do you
- * deliver to?", "In welche Städte liefert ihr?". Whole words, and only with what or which: "Do you deliver outside the
- * city?" is one place, a detail (TP.QF0.6), and "Südstadt" is a place too.
+ * One place outside the area ("Do you deliver outside the city?", "Liefert ihr außerhalb der Stadt?") is a delivery
+ * detail (TP.QF0.6), not the areas question, also now that "city" and "Stadt" are area words (TP.QF0.8).
  */
-const TOWNS = new Set(["city", "cities", "town", "towns", "stadt", "städte", "städten", "village", "villages", "dörfer"])
+const OUTSIDE = ["outside", "beyond", "außerhalb"]
 
 /**
  * The known-for question (TP.QF0.4): "famous", "specialty" or "Spezialität" on their own, "known" or "bekannt" only with
@@ -87,35 +88,37 @@ const FOR = new Set(["for", "für", "wofür"])
  * and not "bestseller" or "most popular" (borderline, they stay the site's own question).
  */
 const KNOWN_MOST = ["bekanntest"]
+/**
+ * TP.QF0.8: asking what to order is the known-for question too, with what or which and no narrower detail: "What do you
+ * recommend?", "Was empfehlt ihr?", "What should I try?", "Was sollte ich unbedingt probieren?", "What are your best
+ * sellers?", "What's your most popular dish?", "Was ist euer beliebtestes Gericht?". Whole words for "try".
+ */
+const RECOMMEND = ["recommend", "empfehl", "probier", "popular", "bestsell", "beliebtest"]
+const TRY = new Set(["try"])
+/** "What makes you special?", "Was macht euch besonders?": whole words, so "today's specials" stays its own question. */
+const SPECIAL = new Set(["special", "besonders"])
+const MAKES = ["make", "mach"]
+/** A drink recommendation ("Which wine do you recommend?") is narrower than what the restaurant is known for. */
+const DRINK = ["wine", "wein", "drink", "getränk", "beer", "bier", "cocktail", "coffee", "kaffee", "tea", "tee"]
 const BEST = new Set(["best", "beste", "bestes", "besten", "bester"])
 /** "What's the best way to order food?", "Wie bestelle ich am besten Essen?" ask how to order or pay, not what's best. */
 const NOT_BEST_DISH = ["order", "bestell", "way", "weg", "pay", "zahl"]
-/**
- * Nico's decision (30 Nov, TP.QF0.7 DW3): asking what to recommend or try, what's popular or a best seller, or what makes
- * the restaurant special asks the known-for question, so no second "What are you known for?" is added and the dish links
- * go under the site's own question: "What do you recommend?", "What's your most popular dish?", "What are your best
- * sellers?", "What should I try?", "What makes you special?", "Was empfehlt ihr?", "Was ist euer beliebtestes Gericht?",
- * "Was sollte ich unbedingt probieren?", "Was macht euch besonders?". With a what or which word only, and never with a
- * narrower detail ("Which dish do you recommend for kids?", "Was empfehlt ihr zum Abendessen?").
- */
-const RECOMMEND = ["recommend", "empfehl", "probier", "popular", "beliebt", "bestsell"]
-/** Whole words: "special" ("daily specials" isn't), "besonders" and "try" ("trying"/"country" never match). */
-const RECOMMEND_WORDS = new Set(["try", "special", "besonders", "besondere", "besonderes"])
-const SELLER = new Set(["seller", "sellers"])
 /** The meals question (TP.QF0.4): a food word asked with what or which ("What's on the menu?", "Was gibt es zu essen?"). */
 const FOOD = ["food", "meal", "dish", "menu", "cuisine", "essen", "gericht", "speise", "küche", "mahlzeit"]
 /** Verbs that ask for the food without a food word (TP.QF0.5): "What can I eat at your restaurant?", "Was serviert ihr?". */
 const EAT = ["eat", "servier"]
-/** Cooking asks for the food too (TP.QF0.8 run 5): "What do you cook?", "Was kocht ihr?". Whole words ("Kochkurs" isn't). */
-const COOK = new Set(["cook", "cooks", "cooking", "koch", "kocht", "kochen", "kochst"])
 const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher", "welchen", "welchem"])
 /** A narrower food question (a diet, an allergen, a price, a time) stays its own question. */
-const FOOD_DETAIL = [
+const NARROW_FOOD = [
   "vegan", "vegetar", "gluten", "allerg", "halal", "kosher", "koscher", "lactose", "laktose", "dairy", "nut", "nuss",
   "spicy", "scharf", "kid", "child", "kinder", "price", "cost", "preis", "kost", "time", "when", "wann", "uhr",
   // A meal of the day is narrower too (TP.QF0.5 borderline): "Was serviert ihr zum Frühstück?" stays its own question.
   "breakfast", "brunch", "lunch", "dinner", "frühstück", "mittag", "abend",
 ]
+/** A popular or recommended dish is never the meals question: it asks the known-for one (TP.QF0.8) or stays its own. */
+const FOOD_DETAIL = [...NARROW_FOOD, "popular", "bestsell", "beliebt", "recommend", "empfehl"]
+/** The meals question by its verb (TP.QF0.8): "What do you cook?", "Was kocht ihr?". */
+const COOK = ["cook", "koch"]
 /**
  * A delivery or order detail (a fee, a minimum order) asked about food is not the meals question either (TP.QF0.4
  * review): "What is the minimum order for food?", "Wie hoch ist der Mindestbestellwert für Essen?".
@@ -134,7 +137,7 @@ const DETAIL_MORE = [
   "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "weekend", "holiday", "today", "tonight",
   "tomorrow", "late", "night", "montag", "dienstag", "mittwoch", "donnerstag", "samstag", "sonnabend", "sonntag",
   "wochenend", "feiertag", "werktag", "heute", "morgen", "spät", "nacht",
-  "outside", "beyond", "außerhalb",
+  ...OUTSIDE,
 ]
 /**
  * The words a plain "do you deliver or offer pickup?" question is made of (TP.QF0.7), as whole words: the delivery and
@@ -181,14 +184,20 @@ function asksWhere(all: readonly string[]): boolean {
   return hasArea(all) || all.some((word) => WHERE.has(word))
 }
 
+function asksWhatToOrder(all: readonly string[]): boolean {
+  const bestSeller = all.some((word, i) => word === "best" && /^sellers?$/.test(all[i + 1] ?? ""))
+  const special = all.some((word) => SPECIAL.has(word)) && has(MAKES, all)
+  const recommends = has(RECOMMEND, all) || all.some((word) => TRY.has(word)) || bestSeller || special
+  if (!recommends || !all.some((word) => WHAT.has(word))) return false
+  return !has(DELIVERS, all) && !hasPickup(all) && !has(NOT_BEST_DISH, all) && !has(NARROW_FOOD, all) && !has(DRINK, all)
+}
+
 function asksKnownFor(all: readonly string[]): boolean {
   if (has(FAMOUS, all) || (has(KNOWN, all) && all.some((word) => FOR.has(word)))) return true
-  if (has(DELIVERS, all) || hasPickup(all) || has(NOT_BEST_DISH, all) || has(FOOD_DETAIL, all)) return false
-  const bestSeller = all.some((word, i) => BEST.has(word) && SELLER.has(all[i + 1] ?? ""))
-  const recommends = bestSeller || has(RECOMMEND, all) || all.some((word) => RECOMMEND_WORDS.has(word))
-  if (recommends && all.some((word) => WHAT.has(word))) return true
+  if (asksWhatToOrder(all)) return true
   const superlative = has(KNOWN_MOST, all) || all.some((word) => BEST.has(word))
-  return superlative && has(FOOD, all)
+  if (!superlative || has(DELIVERS, all) || hasPickup(all) || has(NOT_BEST_DISH, all)) return false
+  return has(FOOD, all) && !has(FOOD_DETAIL, all)
 }
 
 /**
@@ -201,8 +210,7 @@ function asksMeals(all: readonly string[]): boolean {
   // A known-for question names food too ("Was ist euer bekanntestes Gericht?"): it never takes the meals slot (TP.QF0.5),
   // whatever order /faq lists the standard questions in.
   if (asksKnownFor(all)) return false
-  const food = has(FOOD, all) || has(EAT, all) || all.some((word) => COOK.has(word))
-  return food && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
+  return (has(FOOD, all) || has(EAT, all) || has(COOK, all)) && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
 }
 
 /**
@@ -218,6 +226,9 @@ function asksMeals(all: readonly string[]): boolean {
  * TP.QF0.5: "In welche Orte liefert ihr?", "How far do you deliver?" and "What's your delivery radius?" ask the areas
  * question; "Was serviert ihr?" and "What can I eat at your restaurant?" the meals one; "Was ist euer bekanntestes
  * Gericht?" and "What's the best thing on the menu?" the known-for one, never the meals one.
+ * TP.QF0.8: "Which cities do you deliver to?" and "In welche Städte liefert ihr?" ask the areas question; "What do you
+ * cook?" and "Was kocht ihr?" the meals one; "What do you recommend?", "What should I try?", "What are your best
+ * sellers?", "Was ist euer beliebtestes Gericht?" and "What makes you special?" the known-for one.
  */
 function asksTopic(own: string, key: SiteFaqKey): boolean {
   const all = words(own)
@@ -226,8 +237,8 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   if (key === "meals") return asksMeals(all)
   if (has(NOT_DELIVERY, all)) return false
   const delivers = has(DELIVERS, all)
-  const towns = all.some((word) => TOWNS.has(word)) && all.some((word) => WHAT.has(word))
-  if (key === "areas") return (delivers && (asksWhere(all) || towns)) || (hasArea(all) && has(AREA_VERBS, all))
+  if (key === "areas" && has(OUTSIDE, all)) return false
+  if (key === "areas") return (delivers && asksWhere(all)) || (hasArea(all) && has(AREA_VERBS, all))
   return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
 }
 

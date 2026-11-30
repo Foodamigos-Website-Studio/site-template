@@ -451,8 +451,8 @@ describe("merge with the home's own questions: TP.QF0.5 wordings", () => {
   })
 
   // Borderline wordings (not counted in the finding). What they do is pinned here so a later word list doesn't move them
-  // silently: each stays the site's own question and all four standard questions are still added. (The popular, best
-  // seller and recommend wordings were here until Nico's decision of 30 Nov: they are the known-for question now, TP.QF0.7.)
+  // silently: each stays the site's own question and all four standard questions are still added.
+  // (The popular, bestseller and recommend wordings left this list in TP.QF0.8: they ask the known-for question now.)
   it.each([
     "What do you serve for lunch?",
     "Was gibt es zum Mittagessen?",
@@ -819,5 +819,108 @@ describe("FAQPage answer text names each dish once (TP.QF0.7 DW5)", () => {
   it("appends only the labels the answer doesn't name, each once", () => {
     expect(text("Fresh Poke Bowls.", ["Poke Bowl", "Acai Bowl", "Acai Bowl"])).toBe("Fresh Poke Bowls. Acai Bowl")
     expect(text("Our pizzas.", [])).toBe("Our pizzas.")
+  })
+})
+
+// TP.QF0.8 (found in TP.7 run 5): more usual wordings still got a second standard question next to the site's own:
+// areas "Which cities do you deliver to?", meals "What do you cook?" / "Was kocht ihr?", and known-for wordings
+// (recommend, try, best seller, most popular, what makes you special), whose dish links went to the added standard
+// "What are you known for?" instead of the site's own question (AC8, E5, TP.QF0.5).
+describe("merge with the home's own questions: TP.QF0.8 wordings", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const without = (site: SiteFaqItem[], index: number) => questions(site).filter((_, i) => i !== index)
+  const keys = ["known_for", "meals", "service", "areas"] as const
+  const siteFor = (language: "de" | "en") => (language === "de" ? standard : english)
+  const poke = [{ label: "Poke Bowl", path: "/tags/poke-bowl" }]
+
+  const cases = [
+    ["areas", "en", "Which cities do you deliver to?"],
+    ["areas", "en", "What towns do you deliver to?"],
+    ["areas", "de", "In welche Städte liefert ihr?"],
+    ["areas", "de", "Welche Stadtteile beliefert ihr?"],
+    ["meals", "en", "What do you cook?"],
+    ["meals", "de", "Was kocht ihr?"],
+    ["known_for", "en", "What do you recommend?"],
+    ["known_for", "de", "Was empfehlt ihr?"],
+    ["known_for", "en", "What should I try?"],
+    ["known_for", "de", "Was sollte ich unbedingt probieren?"],
+    ["known_for", "en", "What are your best sellers?"],
+    ["known_for", "en", "What is your bestseller?"],
+    ["known_for", "de", "Was ist euer Bestseller?"],
+    ["known_for", "en", "What's your most popular dish?"],
+    ["known_for", "de", "Was ist euer beliebtestes Gericht?"],
+    ["known_for", "en", "What makes you special?"],
+    ["known_for", "de", "Was macht euch besonders?"],
+  ] as const
+
+  it.each(cases)("takes the home's %s question (%s) %j: no second one, the dish links on the known-for one (AC5, AC8, E5)", (key, language, question) => {
+    const site = siteFor(language)
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, keys.indexOf(key))])
+    const knownFor = key === "known_for" ? items[0] : items[1]
+    expect(knownFor.links).toEqual(poke)
+    if (key === "known_for") expect(items.find((item) => item.question === site[0].question)).toBeUndefined()
+  })
+
+  it.each([
+    ["en", "Which cities do you deliver to?"],
+    ["en", "What do you cook?"],
+    ["en", "What do you recommend?"],
+  ] as const)("never lets %s %j take a slot when /faq lists the standard questions in another order", (language, question) => {
+    const site = siteFor(language)
+    const reordered = [site[3], site[1], site[2], site[0]]
+    const items = mergeFaq(reordered, [{ question, answer: "Own answer." }])
+    expect(items).toHaveLength(4)
+    expect(new Set(items.map((item) => item.question)).size).toBe(4)
+  })
+
+  // Still their own question: the place details of TP.QF0.6 (now that "city" and "Stadt" are area words), a narrower
+  // recommendation (a diet, a drink, a meal of the day), daily specials, and the ticket's borderline wordings.
+  it.each([
+    "Do you deliver outside the city?",
+    "Liefert ihr außerhalb der Stadt?",
+    "What do you recommend for vegans?",
+    "Which wine do you recommend?",
+    "Welchen Wein empfehlt ihr?",
+    "What do you recommend for lunch?",
+    "What are today's specials?",
+    "Do you cook with organic ingredients?",
+    "What's the most popular time to visit?",
+    "Where do you serve?",
+    "Was bietet ihr an?",
+  ])("keeps %j as its own question and all four standard questions", (question) => {
+    const site = /[äöüß]|ihr|euch|euer|Stadt/.test(question) ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+  })
+
+  it.each(["de", "en"] as const)("renders a whole %s home of these wordings: four questions, one FAQPage, the dish links on the site's own known-for question", async (language) => {
+    const dishLinks = [
+      { label: "Poke Bowl", path: "/tags/poke-bowl" },
+      { label: "Acai Bowl", path: "/tags/acai-bowl" },
+      { label: "Hawaiian Curry", path: "/tags/hawaiian-curry" },
+      { label: "Sweet Bowl", path: "/tags/sweet-bowl" },
+    ]
+    const site = siteFor(language).map((item) => (item.key === "known_for" ? { ...item, links: dishLinks } : item))
+    const own: ExtraFaqItem[] =
+      language === "de"
+        ? [
+            { question: "Was empfehlt ihr?", answer: "Die Poke Bowl." },
+            { question: "Was kocht ihr?", answer: "Bowls und Currys." },
+            { question: "In welche Städte liefert ihr?", answer: "Berlin und Potsdam." },
+          ]
+        : [
+            { question: "What do you recommend?", answer: "The poke bowl." },
+            { question: "What do you cook?", answer: "Bowls and curries." },
+            { question: "Which cities do you deliver to?", answer: "Berlin and Potsdam." },
+          ]
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: own })
+    expect(html.match(/<details>/g)).toHaveLength(4)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    for (const link of dishLinks) expect(html.match(new RegExp(`href="${link.path}"`, "g"))).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([...own.map((item) => item.question), site[2].question])
+    expect(mergeFaq(site, own)[0].links).toEqual(dishLinks)
   })
 })
