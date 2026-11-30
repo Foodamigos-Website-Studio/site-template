@@ -81,7 +81,9 @@ function appendLinks(existing: readonly FaqLink[] | undefined, added: readonly F
 /**
  * The home FAQ: the site's own questions first, then each standard question from /faq the site doesn't have yet (same
  * key, the same question, or the same question in fewer words: asksSame). Each of the site's questions stands in for one
- * standard question at most, the first it matches (by key first). A question without key that only shares the topic
+ * standard question at most, decided by the question alone: its key, else the one it asks word for word, else the first
+ * in /faq's order it asks in fewer words. When that slot is taken, it stays as a repeat and never takes another topic's
+ * slot, whatever the order or number of the site's questions (TP.QF0.13). A question without key that only shares the topic
  * ("Do you deliver?", "What's the dish of the day?") never takes a standard question's slot: both stay (TP.QF0.11). When
  * the site already answers "What are you known for?", the links to the live dish pages are appended to its answer
  * instead, so no question shows twice.
@@ -91,13 +93,18 @@ export function mergeFaq(
   extraItems: readonly ExtraFaqItem[] = [],
 ): FaqItem[] {
   const items: FaqItem[] = extraItems.map(({ question, answer, links }) => ({ question, answer, ...(links ? { links } : {}) }))
+  // Each own question without key stands in for one standard question only: the one it asks the same (word for word
+  // first, else the first in /faq's order it asks in fewer words). It never claims another: a second own question of a
+  // topic whose slot is taken stays next to all four (a repeat), it never falls through to another topic (TP.QF0.13).
+  const target = extraItems.map((extra) => {
+    if (extra.key !== undefined) return undefined
+    const exact = standard.find((item) => sameQuestion(extra.question, item.question))
+    return (exact ?? standard.find((item) => asksSame(extra.question, item.question)))?.key
+  })
   const claimed = new Set<number>()
   const answering = (item: SiteFaqItem) => {
-    const free = (match: (extra: ExtraFaqItem) => boolean) => extraItems.findIndex((extra, index) => !claimed.has(index) && match(extra))
-    const byKey = extraItems.findIndex((extra) => extra.key === item.key)
-    const own = (match: (question: string) => boolean) => free((extra) => extra.key === undefined && match(extra.question))
-    let index = byKey
-    if (index === -1) index = own((question) => asksSame(question, item.question))
+    let index = extraItems.findIndex((extra) => extra.key === item.key)
+    if (index === -1) index = extraItems.findIndex((_, own) => !claimed.has(own) && target[own] === item.key)
     if (index !== -1) claimed.add(index)
     return index
   }
