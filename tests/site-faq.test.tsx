@@ -608,6 +608,9 @@ describe("merge with the home's own questions: delivery details (TP.QF0.6)", () 
     ["de", "Liefert ihr?"],
     ["de", "Bietet ihr Lieferung an?"],
     ["de", "Liefert ihr sofort?"],
+    // TP.QF0.6 review: "nach Hause" is not a place, so this is still the plain delivery question.
+    ["de", "Liefert ihr auch nach Hause?"],
+    ["de", "Liefert ihr nach Hause?"],
   ] as const)("still takes the %s home's %j as the delivery or takeout question", (language, question) => {
     const site = language === "de" ? standard : english
     const items = mergeFaq(site, [{ question, answer: "Own answer." }])

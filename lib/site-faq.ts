@@ -107,11 +107,19 @@ const DETAIL_MORE = [
   "wochenend", "feiertag", "werktag", "heute", "morgen", "spät", "nacht",
   "outside", "beyond", "außerhalb",
 ]
-/** Whole words: "nach" as a word beginning would also match "nachhaltig". */
+/**
+ * Whole words: "nach" as a word beginning would also match "nachhaltig". "nach Hause" is not a place ("Liefert ihr auch
+ * nach Hause?" just asks whether the restaurant delivers), so "nach" counts only when the next word isn't "hause".
+ */
 const DETAIL_WORDS = new Set(["nach"])
+const NOT_A_PLACE = new Set(["hause", "haus"])
 
 function asksDetail(all: readonly string[]): boolean {
-  return has(DETAIL, all) || has(DETAIL_MORE, all) || all.some((word) => DETAIL_WORDS.has(word))
+  return (
+    has(DETAIL, all) ||
+    has(DETAIL_MORE, all) ||
+    all.some((word, i) => DETAIL_WORDS.has(word) && !NOT_A_PLACE.has(all[i + 1] ?? ""))
+  )
 }
 
 function has(list: readonly string[], all: readonly string[]): boolean {
