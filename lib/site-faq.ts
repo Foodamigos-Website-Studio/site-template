@@ -94,6 +94,33 @@ const FOOD_DETAIL = [
 const ORDER_DETAIL = ["fee", "charge", "minimum", "mindest", "gebühr"]
 /** A delivery detail (cost, time, minimum order) is another question than whether the restaurant delivers. */
 const DETAIL = ["how", "what", "when", "which", "why", "fee", "cost", "price", "charge", "minimum", "long", "wie", "was", "wann", "welche", "warum", "wieviel", "kost", "gebühr", "preis", "mindest", "dauer", "lange"]
+/**
+ * More delivery details (TP.QF0.6): whether it's free ("Is delivery free?", "Liefert ihr frei Haus?"), a day or time
+ * ("Do you deliver on Sundays?", "Liefert ihr auch sonntags?", "late at night") or one place ("Do you deliver outside the
+ * city?", "Liefert ihr nach Bonn?"). Such a question stays the site's own: it takes neither the delivery or takeout slot
+ * nor the areas one, so both standard questions stay on the home (AC5).
+ */
+const DETAIL_MORE = [
+  "free", "frei", "gratis", "umsonst",
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "weekend", "holiday", "today", "tonight",
+  "tomorrow", "late", "night", "montag", "dienstag", "mittwoch", "donnerstag", "samstag", "sonnabend", "sonntag",
+  "wochenend", "feiertag", "werktag", "heute", "morgen", "spät", "nacht",
+  "outside", "beyond", "außerhalb",
+]
+/**
+ * Whole words: "nach" as a word beginning would also match "nachhaltig". "nach Hause" is not a place ("Liefert ihr auch
+ * nach Hause?" just asks whether the restaurant delivers), so "nach" counts only when the next word isn't "hause".
+ */
+const DETAIL_WORDS = new Set(["nach"])
+const NOT_A_PLACE = new Set(["hause", "haus"])
+
+function asksDetail(all: readonly string[]): boolean {
+  return (
+    has(DETAIL, all) ||
+    has(DETAIL_MORE, all) ||
+    all.some((word, i) => DETAIL_WORDS.has(word) && !NOT_A_PLACE.has(all[i + 1] ?? ""))
+  )
+}
 
 function has(list: readonly string[], all: readonly string[]): boolean {
   return all.some((word) => list.some((start) => word.startsWith(start)))
@@ -153,7 +180,7 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   if (has(NOT_DELIVERY, all)) return false
   const delivers = has(DELIVERS, all)
   if (key === "areas") return (delivers && asksWhere(all)) || (hasArea(all) && has(AREA_VERBS, all))
-  return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !has(DETAIL, all)
+  return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
 }
 
 /**
