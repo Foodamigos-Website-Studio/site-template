@@ -441,3 +441,67 @@ describe("known-for links stay on the site", () => {
     expect(sitePath({ label: "Pizza", path })).toBe(true)
   })
 })
+
+// TP.QF0.6 (found in TP.7): a delivery detail (a fee, a day, a time, one place) took the delivery or takeout slot, so the
+// standard "Do you offer delivery or takeout?" / "Liefert ihr oder kann ich abholen?" went missing (AC5). Each detail
+// stays the site's own question and all four standard questions are added. A question about one place ("outside the
+// city", "nach Bonn") is a detail too: it takes neither the delivery nor the areas slot.
+describe("merge with the home's own questions: delivery details (TP.QF0.6)", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const details = [
+    ["en", "Is delivery free?"],
+    ["en", "Is there free delivery?"],
+    ["en", "Do you deliver on Sundays?"],
+    ["en", "Do you deliver on weekends?"],
+    ["en", "Do you deliver on public holidays?"],
+    ["en", "Do you deliver late at night?"],
+    ["en", "Can I pick up my order on Sunday?"],
+    ["en", "Do you deliver outside the city?"],
+    ["de", "Liefert ihr auch sonntags?"],
+    ["de", "Liefert ihr am Wochenende?"],
+    ["de", "Liefert ihr auch an Feiertagen?"],
+    ["de", "Liefert ihr frei Haus?"],
+    ["de", "Ist die Lieferung gratis?"],
+    ["de", "Kann man auch sonntags abholen?"],
+    ["de", "Liefert ihr nach Bonn?"],
+    ["de", "Liefert ihr außerhalb der Stadt?"],
+    // Already their own question before TP.QF0.6; pinned so they stay.
+    ["en", "How much does delivery cost?"],
+    ["de", "Ist die Lieferung kostenlos?"],
+    ["de", "Bis wann liefert ihr?"],
+  ] as const
+
+  it.each(details)("keeps the %s detail %j as its own question and all four standard questions (AC5, AC8)", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+    expect(items[1].links).toEqual([{ label: "Poke Bowl", path: "/tags/poke-bowl" }])
+  })
+
+  // The plain wordings still answer the delivery or takeout question (no second one).
+  it.each([
+    ["en", "Do you deliver?"],
+    ["en", "Do you offer delivery?"],
+    ["de", "Liefert ihr?"],
+    ["de", "Bietet ihr Lieferung an?"],
+    ["de", "Liefert ihr sofort?"],
+  ] as const)("still takes the %s home's %j as the delivery or takeout question", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site).filter((_, i) => i !== 2)])
+  })
+
+  it.each([
+    ["de", ["Ist die Lieferung kostenlos?", "Liefert ihr auch sonntags?", "Liefert ihr nach Bonn?"]],
+    ["en", ["Is delivery free?", "Do you deliver on Sundays?", "Do you deliver outside the city?"]],
+  ] as const)("renders a %s home with these details plus all four standard questions, one FAQPage without duplicates", async (language, own) => {
+    const site = language === "de" ? standard : english
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: own.map((question) => ({ question, answer: "Own answer." })) })
+    expect(html.match(/<details>/g)).toHaveLength(7)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([...own, ...questions(site)])
+    expect(new Set(names).size).toBe(7)
+  })
+})
