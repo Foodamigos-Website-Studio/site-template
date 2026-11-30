@@ -969,6 +969,10 @@ describe("merge with the home's own questions: plain delivery wordings outside t
     ["de", "Kann ich mir das Essen liefern lassen?"],
     ["de", "Kann ich mir Essen liefern lassen?"],
     ["de", "Kann man bei euch bestellen und abholen?"],
+    // Nico, 30 Nov: an unknown word never makes it a detail, only a place, number, day, time or fee does. So does
+    // "curbside", and so does a name the home's question gives the restaurant other than its project name.
+    ["en", "Do you offer curbside pickup?"],
+    ["en", "Does Pizza Roma deliver?"],
   ] as const
   const named = [
     ["en", "Does Trattoria Bella deliver?"],
@@ -999,7 +1003,6 @@ describe("merge with the home's own questions: plain delivery wordings outside t
     ["de", "Liefert Trattoria Bella nach Bonn?"],
     ["de", "Kann ich mir das Essen ins Büro liefern lassen?"],
     ["de", "Kann man bei euch bis 22 Uhr bestellen und abholen?"],
-    ["en", "Does Pizza Roma deliver?"],
   ] as const)("keeps the %s question %j as its own and all four standard questions", (language, question) => {
     const site = language === "de" ? standard : english
     const items = mergeFaq(site, [{ question, answer: "No." }], { restaurant: "Trattoria Bella" })
@@ -1044,6 +1047,7 @@ describe("merge with the home's own questions: areas and known-for wordings (TP.
     ["en", "What sets you apart?"],
     ["en", "What do guests love most?"],
     ["en", "What's your favourite dish?"],
+    ["en", "What's your classic dish?"],
     ["de", "Was ist euer Klassiker?"],
     ["de", "Was bestellen eure Gäste am liebsten?"],
     ["de", "Was ist euer Lieblingsgericht?"],

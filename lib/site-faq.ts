@@ -124,8 +124,8 @@ const DRINK = ["wine", "wein", "drink", "getränk", "beer", "bier", "cocktail", 
  * what to order ("What should I order?", "Was sollte ich bestellen?"). These may name ordering; a way to order or pay
  * ("What's your favourite way to order?") still isn't the known-for question.
  */
-const FAVOURITE = ["favourite", "favorite", "liebling", "klassiker"]
-const FAVOURITE_WORDS = new Set(["classics", "apart", "unique", "einzigartig", "liebsten"])
+const FAVOURITE = ["favourite", "favorite", "liebling", "klassiker", "classic"]
+const FAVOURITE_WORDS = new Set(["apart", "unique", "einzigartig", "liebsten"])
 const LOVE = new Set(["love", "loves"])
 const MOST = new Set(["most"])
 const SHOULD = new Set(["should", "sollte", "sollten", "soll"])
@@ -171,39 +171,73 @@ const DETAIL_MORE = [
   ...OUTSIDE,
 ]
 /**
- * The words a plain "do you deliver or offer pickup?" question is made of (TP.QF0.7), as whole words: the delivery and
- * pickup words themselves and small generic ones. A place, day or time no list can name ("to Bonn", "downtown", "ins
- * Büro", "in the evening", "bis 22 Uhr", "Lieferzeiten") adds a word outside this list, so the question asks a detail
- * and stays the site's own: the standard delivery or takeout question stays on the home (AC5).
+ * More days and times (TP.QF0.9 corpus): "Do you deliver in the evening / before noon / until midnight / for lunch?",
+ * "Do you deliver on Christmas Day?", "Liefert ihr auch abends / mittags / morgens / nachts?", "an Heiligabend".
  */
-const PLAIN_SERVICE = new Set([
-  // Delivery and pickup words.
-  "deliver", "delivers", "delivery", "deliveries", "delivering", "takeout", "takeaway", "pickup", "carryout", "collect", "pick", "up", "take", "out", "away", "go",
-  "liefert", "liefern", "liefere", "lieferung", "lieferservice", "lieferdienst", "beliefert", "beliefern", "zustellung",
-  "abholen", "abholung", "abholservice", "selbstabholung", "mitnehmen",
-  // Small generic words, English.
-  "do", "does", "you", "your", "we", "i", "me", "my", "can", "could", "is", "are", "there", "it", "a", "an", "the", "any",
-  "also", "too", "or", "and", "to", "for", "have", "has", "offer", "offers", "provide", "available", "service", "option",
-  "order", "orders", "food", "home",
-  // Small generic words, German. "nach Hause" is not a place (TP.QF0.6 review); "nach Bonn" is, through "bonn".
-  "ihr", "sie", "euch", "bei", "man", "kann", "können", "könnt", "ich", "wir", "es", "gibt", "bietet", "an", "auch",
-  "oder", "und", "ein", "eine", "einen", "einer", "der", "die", "das", "den", "dem", "habt", "haben", "ist", "zum", "zur",
-  "zu", "mir", "uns", "nach", "hause", "mein", "meine", "meinen", "bestellung", "essen", "selbst", "möglich", "sofort",
-  // TP.QF0.9: more plain wordings ("Can I get my food delivered?", "Is takeaway possible?", "Do you guys deliver?",
-  // "Kann ich mir das Essen liefern lassen?", "Kann man bei euch bestellen und abholen?"): none names a place or time.
-  "delivered", "picked", "get", "gets", "getting", "got", "be", "possible", "guys", "folks",
-  "geliefert", "abgeholt", "lassen", "lässt", "bestellen", "bestelle", "bestellt", "werden", "wird",
+const TIME = [
+  "time", "morning", "evening", "noon", "midday", "midnight", "afternoon", "breakfast", "brunch", "lunch", "dinner", "hour",
+  "christmas", "easter", "abend", "mittag", "früh", "weihnacht", "heiligabend", "silvester", "ostern", "uhr", "stunde",
+]
+/**
+ * German compounds that end in a detail: "Liefergebühr", "Lieferzeiten", "Lieferkosten", "Abholzeit", "Mindestbestellwert".
+ * Matched inside the word, as the compound puts the delivery word first.
+ */
+const DETAIL_INSIDE = ["gebühr", "zeit", "kosten", "preis", "dauer", "mindest"]
+/** A place named without a preposition: "Do you deliver downtown?", "uptown". */
+const PLACE_WORDS = ["downtown", "uptown", "midtown", "nearby", "innenstadt", "zentrum"]
+/**
+ * Prepositions that name a target, a day or a time (TP.QF0.9, Nico): "to Bonn", "to the airport", "into town", "at night",
+ * "on Sundays", "after 9pm", "for lunch", "ins Büro", "in die Uni", "nach Kreuzberg", "zum Flughafen", "an Feiertagen",
+ * "am Montag", "bis 22 Uhr". Not "bei euch": that only says who.
+ */
+const TARGET_PREPOSITIONS = new Set([
+  "to", "into", "in", "at", "on", "before", "after", "until", "till", "near", "around", "for",
+  "ins", "in", "nach", "zum", "zur", "an", "am", "im", "ab", "bis", "vor", "um", "für",
+])
+/** Words a preposition may skip before its noun: "to my office", "in die Uni", "for the evening". */
+const DETERMINERS = new Set([
+  "the", "a", "an", "my", "your", "our", "his", "her", "their", "this", "that",
+  "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "mein", "meine", "meinen", "meinem",
+  "unser", "unsere", "unseren", "unserem", "euer", "eure", "euren", "eurem",
+])
+/**
+ * Nouns after a preposition that name no target: the service itself ("for pickup", "zum Mitnehmen", "to go"), home ("nach
+ * Hause", "at home": TP.QF0.6 review), the order or food ("for my order") and people ("to me", "bei euch").
+ */
+const NOT_TARGET = new Set([
+  "go", "home", "hause", "order", "orders", "bestellung", "food", "essen", "you", "me", "us", "euch", "uns", "mir", "dich", "sie",
 ])
 
+/** "to Bonn", "ins Büro", "on Sundays": a target preposition followed by a noun that names a place, a day or a time. */
+function namesTarget(all: readonly string[], name: ReadonlySet<string>): boolean {
+  return all.some((word, i) => {
+    if (!TARGET_PREPOSITIONS.has(word)) return false
+    let next = i + 1
+    while (next < all.length && DETERMINERS.has(all[next])) next++
+    const noun = all[next]
+    if (noun === undefined) return false
+    if (NOT_TARGET.has(noun) || name.has(noun)) return false
+    return !has(DELIVERS, [noun]) && !hasPickup(all.slice(next, next + 2))
+  })
+}
+
 /**
- * A word outside PLAIN_SERVICE asks a detail, except a word of the restaurant's own name (TP.QF0.9): "Does Trattoria
- * Bella deliver?" and "Liefert Trattoria Bella?" are plain delivery questions, the name being v0's likely wording.
+ * A delivery or pickup question asks a detail when it names a target or a time (TP.QF0.9, Nico: structure over word
+ * lists): a target preposition with a place ("to Bonn", "ins Büro", "nach Kreuzberg"; not "nach Hause"), a number ("to
+ * 10115", "after 9pm", "bis 22 Uhr"), a day or time word ("sonntags", "in the evening"), a fee or cost word, or a
+ * question word (how much, when). Any other word, unknown or not ("delivered", "get", "possible", "guys", "curbside",
+ * "lassen", "bestellen", the restaurant's own name), leaves it the plain service question: TP.QF0.7's allow-list made
+ * every unknown word a detail, so each new plain wording added a second delivery question (TP.QF0.9).
  */
 function asksDetail(all: readonly string[], name: ReadonlySet<string>): boolean {
   return (
     has(DETAIL, all) ||
     has(DETAIL_MORE, all) ||
-    all.some((word) => !PLAIN_SERVICE.has(word) && !name.has(word))
+    has(TIME, all) ||
+    has(PLACE_WORDS, all) ||
+    all.some((word) => DETAIL_INSIDE.some((part) => word.includes(part))) ||
+    all.some((word) => /\d/.test(word)) ||
+    namesTarget(all, name)
   )
 }
 
