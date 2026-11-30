@@ -11,14 +11,16 @@ import type { ReactNode } from "react"
 import { FaqBlock } from "@/components/seo/faq-block"
 import { SITE_LANGUAGE } from "@/lib/config"
 import { type ExtraFaqItem, liveDishLinks, mergeFaq } from "@/lib/site-faq"
-import { getFaq, getTagPages } from "@/lib/studio-api"
+import { getFaq, getProject, getTagPages } from "@/lib/studio-api"
 import { tagPageLabels } from "@/lib/tag-pages"
 
 export async function SiteFaq({ extraItems = [], heading }: { extraItems?: readonly ExtraFaqItem[]; heading?: ReactNode }) {
   // The live list read fresh: a drafted page loses its link at once, never after its own 404 (the dish page re-reads
   // the fresh list before it 404s a slug the cached list lacks, so a page the home links always opens).
-  const [faq, pages] = await Promise.all([getFaq(), getTagPages(SITE_LANGUAGE, { fresh: true })])
-  const items = mergeFaq(liveDishLinks(faq?.items ?? [], pages), extraItems)
+  // The project (cached, the layout reads it too) gives the restaurant's name, so "Does <name> deliver?" is the delivery
+  // or takeout question (TP.QF0.9).
+  const [faq, pages, project] = await Promise.all([getFaq(), getTagPages(SITE_LANGUAGE, { fresh: true }), getProject()])
+  const items = mergeFaq(liveDishLinks(faq?.items ?? [], pages), extraItems, { restaurant: project?.name })
   if (items.length === 0) return null
   return (
     <div data-slot="site-faq">

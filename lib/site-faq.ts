@@ -166,13 +166,21 @@ const PLAIN_SERVICE = new Set([
   "ihr", "sie", "euch", "bei", "man", "kann", "können", "könnt", "ich", "wir", "es", "gibt", "bietet", "an", "auch",
   "oder", "und", "ein", "eine", "einen", "einer", "der", "die", "das", "den", "dem", "habt", "haben", "ist", "zum", "zur",
   "zu", "mir", "uns", "nach", "hause", "mein", "meine", "meinen", "bestellung", "essen", "selbst", "möglich", "sofort",
+  // TP.QF0.9: more plain wordings ("Can I get my food delivered?", "Is takeaway possible?", "Do you guys deliver?",
+  // "Kann ich mir das Essen liefern lassen?", "Kann man bei euch bestellen und abholen?"): none names a place or time.
+  "delivered", "picked", "get", "gets", "getting", "got", "be", "possible", "guys", "folks",
+  "geliefert", "abgeholt", "lassen", "lässt", "bestellen", "bestelle", "bestellt", "werden", "wird",
 ])
 
-function asksDetail(all: readonly string[]): boolean {
+/**
+ * A word outside PLAIN_SERVICE asks a detail, except a word of the restaurant's own name (TP.QF0.9): "Does Trattoria
+ * Bella deliver?" and "Liefert Trattoria Bella?" are plain delivery questions, the name being v0's likely wording.
+ */
+function asksDetail(all: readonly string[], name: ReadonlySet<string>): boolean {
   return (
     has(DETAIL, all) ||
     has(DETAIL_MORE, all) ||
-    all.some((word) => !PLAIN_SERVICE.has(word))
+    all.some((word) => !PLAIN_SERVICE.has(word) && !name.has(word))
   )
 }
 
@@ -242,7 +250,7 @@ function asksMeals(all: readonly string[]): boolean {
  * cook?" and "Was kocht ihr?" the meals one; "What do you recommend?", "What should I try?", "What are your best
  * sellers?", "Was ist euer beliebtestes Gericht?" and "What makes you special?" the known-for one.
  */
-function asksTopic(own: string, key: SiteFaqKey): boolean {
+function asksTopic(own: string, key: SiteFaqKey, name: ReadonlySet<string>): boolean {
   const all = words(own)
   if (all.length < 2) return false
   if (key === "known_for") return asksKnownFor(all)
@@ -251,7 +259,7 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   const delivers = has(DELIVERS, all)
   if (key === "areas" && has(OUTSIDE, all)) return false
   if (key === "areas") return (delivers && asksWhere(all)) || ((hasArea(all) || asksTowns(all)) && has(AREA_VERBS, all))
-  return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
+  return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all, name)
 }
 
 /**
@@ -289,8 +297,14 @@ function appendLinks(existing: readonly FaqLink[] | undefined, added: readonly F
  * key, the same question, the same question in fewer words (asksSame), or the same topic (asksTopic)). Each of the site's questions stands in
  * for one standard question at most, the first it matches (by key first). When the site already answers "What are you
  * known for?", the links to the live dish pages are appended to its answer instead, so no question shows twice.
+ * `restaurant` is the restaurant's name (GET /project): its words don't make a delivery question a detail (TP.QF0.9).
  */
-export function mergeFaq(standard: readonly SiteFaqItem[], extraItems: readonly ExtraFaqItem[] = []): FaqItem[] {
+export function mergeFaq(
+  standard: readonly SiteFaqItem[],
+  extraItems: readonly ExtraFaqItem[] = [],
+  { restaurant }: { restaurant?: string | null } = {},
+): FaqItem[] {
+  const name = new Set(words(restaurant ?? ""))
   const items: FaqItem[] = extraItems.map(({ question, answer, links }) => ({ question, answer, ...(links ? { links } : {}) }))
   const claimed = new Set<number>()
   const answering = (item: SiteFaqItem) => {
@@ -299,7 +313,7 @@ export function mergeFaq(standard: readonly SiteFaqItem[], extraItems: readonly 
     const own = (match: (question: string) => boolean) => free((extra) => extra.key === undefined && match(extra.question))
     let index = byKey
     if (index === -1) index = own((question) => asksSame(question, item.question))
-    if (index === -1) index = own((question) => asksTopic(question, item.key))
+    if (index === -1) index = own((question) => asksTopic(question, item.key, name))
     if (index !== -1) claimed.add(index)
     return index
   }
