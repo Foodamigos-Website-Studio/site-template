@@ -14,7 +14,7 @@ so the template has no influence on how v0 designs the site.
 | The coupons page for search engines (`/angebote` · `/coupons`): h1, FAQ, FAQ JSON-LD; in the sitemap, not in the navigation | `app/angebote`, `app/coupons`, `components/seo`, `lib/seo-pages.ts` |
 | Dish pages (`/tags/{slug}`, the same path in every language): h1, copy, the dish's menu items with photos (through `/_next/image`), CTAs for the modules that are on, FAQ with FAQPage JSON-LD (`FaqBlock`); in the sitemap, 404 for unknown slugs and drafts | `app/tags/[slug]`, `components/seo/tag-page.tsx`, `components/seo/faq-block.tsx`, `lib/tag-pages.ts`, `lib/faq.ts` |
 | The dish page fixture `/tags/preview` (draft deployments only: `VERCEL_ENV` isn't `production`, i.e. v0's sandbox, `pnpm dev` and preview deployments): a sample dish page through the same `TagPageView`, with the menu's first 3 products and placeholder copy in the site's language; noindex, never in the sitemap; in production `preview` is an ordinary slug (404 unless a live page has it) | `lib/tag-page-preview.ts`, `components/seo/tag-page.tsx`, `PRODUCTION_DEPLOYMENT` in `lib/config.ts` |
-| Home FAQ (`<SiteFaq />` on the home page): the four questions Max writes (`GET /faq`, in the site's language), "What are you known for?" linking every live dish page; the home's own questions go in as `extraItems` (standard questions only added when absent, known-for links appended); left out when `/faq` fails or is empty | `components/seo/site-faq.tsx`, `lib/site-faq.ts` |
+| Home FAQ (`<SiteFaq />` on the home page): the four questions Max writes (`GET /faq`, in the site's language), "What are you known for?" linking every live dish page; the home's own questions go in as `extraItems`, each with the `key` (`known_for`, `meals`, `service`, `areas`) of the standard question it answers (standard questions only added when absent, known-for links appended; a dish page that left live loses its link with its 404); left out when `/faq` fails or is empty | `components/seo/site-faq.tsx`, `lib/site-faq.ts` |
 | Menu page with prices and Menu JSON-LD (`/speisekarte` · `/our-menu`; `/menu` is the shop's) | `app/our-menu`, `lib/format.ts` |
 | Locations and opening hours with today's status, route link and map after consent (`/standort-und-oeffnungszeiten` · `/location-and-hours`) | `app/location-and-hours`, `lib/hours.ts`, `components/locations/location-map.tsx` |
 | Table reservations: the reservation service's widget (`/reservierungen` · `/reservations`), when the module is on | `app/reservations`, `components/reservations` |
@@ -41,6 +41,12 @@ unstyled default markup: replace any page's markup freely, keep its data, hooks 
 - Style `/tags/[slug]` on `/tags/preview` (draft deployments only: it answers 404 in production); never link it.
 - Every FAQ goes through `FaqBlock` (FAQPage JSON-LD via `faqPageJsonLd()`, which escapes `<`). Keep `<SiteFaq />` on
   the home page; a home FAQ of your own goes into it as `extraItems`, never as a second FAQ block.
+- Give each of the home's own FAQ items that answers a standard question its `key`: `"known_for"` (what the
+  restaurant is known for, recommends or is popular for: the dish links go under it), `"meals"` (what food it serves),
+  `"service"` (whether it delivers or offers takeout) or `"areas"` (where it delivers). With `key` that standard
+  question is never added twice, whatever the wording; leave `key` out for every other question (a detail such as
+  "Do you deliver to Bonn?" or "Liefert ihr auch abends?" is its own question, and the standard one stays). Example:
+  `<SiteFaq extraItems={[{ key: "service", question: "Do you deliver?", answer: "Yes, until 10 pm." }]} />`.
 - **SEO optimization** happens in Website Studio, not in code: page tags (`page_meta_update`), the site's tags
   (`site_meta_update`) and the coupons page's texts (`seo_page_update`). Wrap videos, iframes and third-party widgets in
   `<ConsentGate category="embedded_media">`.

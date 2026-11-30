@@ -27,9 +27,17 @@ export function TagPageView({ page, products, ctas, labels, language }: { page: 
         <ul data-slot="tag-page-ctas">
           {ctas.map((cta) => (
             <li key={cta.key}>
-              <Link href={cta.href} data-cta={cta.key}>
-                {cta.label}
-              </Link>
+              {cta.key === "order_online" ? (
+                // A plain link, as on the home: /menu is the online shop's (proxy.ts), and next/link would prefetch it on
+                // hover or in view, which sets the shop's storefront_* cookies before a cookie choice (TP.QF0.7 DW7).
+                <a href={cta.href} data-cta={cta.key}>
+                  {cta.label}
+                </a>
+              ) : (
+                <Link href={cta.href} data-cta={cta.key}>
+                  {cta.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -61,6 +69,16 @@ function servesPreview(slug: string): boolean {
   return !PRODUCTION_DEPLOYMENT && slug === PREVIEW_TAG_SLUG
 }
 
+/**
+ * A slug the cached live list doesn't have: read the list and the page past the cache before answering 404. The home
+ * links what the fresh list has (SiteFaq), so a page that just went live opens from its link at once (TP.QF0.7 DW4).
+ */
+async function freshTagPage(slug: string): Promise<TagPage | null> {
+  const pages = await getTagPages(SITE_LANGUAGE, { fresh: true })
+  if (!pages?.some((listed) => listed.slug === slug)) return null
+  return getTagPage(slug, SITE_LANGUAGE, { fresh: true })
+}
+
 export async function generateTagPageMetadata({ params }: TagPageProps): Promise<Metadata> {
   const { slug } = await params
   if (servesPreview(slug)) {
@@ -69,8 +87,9 @@ export async function generateTagPageMetadata({ params }: TagPageProps): Promise
     const metadata = await pageMetadata({ title: page.metaTitle, description: page.metaDescription, path: tagPath(page.slug) })
     return { ...metadata, robots: { index: false, follow: false, googleBot: { index: false, follow: false } } }
   }
-  const [page, pages] = await Promise.all([getTagPage(slug), getTagPages()])
-  if (!page || !tagPageListed(pages, slug)) return {}
+  const [cached, pages] = await Promise.all([getTagPage(slug), getTagPages()])
+  const page = tagPageListed(pages, slug) ? cached : await freshTagPage(slug)
+  if (!page) return {}
   return pageMetadata({ title: page.metaTitle, description: page.metaDescription, path: tagPath(page.slug) })
 }
 
@@ -95,8 +114,9 @@ export async function TagPageRoute({ params }: TagPageProps) {
       />
     )
   }
-  const [page, pages, project, menu] = await Promise.all([getTagPage(slug), getTagPages(), getProject(), getMenu()])
-  if (!page || !tagPageListed(pages, slug)) notFound()
+  const [cached, pages, project, menu] = await Promise.all([getTagPage(slug), getTagPages(), getProject(), getMenu()])
+  const page = tagPageListed(pages, slug) ? cached : await freshTagPage(slug)
+  if (!page) notFound()
   return (
     <TagPageView
       page={page}

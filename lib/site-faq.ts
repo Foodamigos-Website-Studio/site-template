@@ -1,10 +1,20 @@
 // The home FAQ (F-TP): the four standard questions Max writes (GET /faq: known for, meals, delivery or takeout, areas),
 // merged with the questions the site's home already has (extraItems, e.g. v0's own FAQ). The template adds no FAQ text:
 // questions and answers come from /faq in the site's language, or from the site's own items.
+//
+// The site's own items should carry `key` when they answer a standard question: "known_for" (what the restaurant is known
+// for, recommends or is popular for: the dish links go under it), "meals" (what food it serves), "service" (whether it
+// delivers or offers takeout) or "areas" (where it delivers). With `key`, that standard question is never added a second
+// time, whatever the wording. Without `key`, the word rules below decide, and they keep a question that asks a detail (a
+// place, a day, a time, a fee: "Do you deliver to Bonn?") as the site's own, so the standard question stays (AC5).
 import type { FaqItem, FaqLink } from "./faq"
-import type { SiteFaqItem, SiteFaqKey } from "./studio-api"
+import type { SiteFaqItem, SiteFaqKey, TagPageSummary } from "./studio-api"
+import { TAG_PAGES_PREFIX, tagPath } from "./tag-pages"
 
-/** A question the site's home already has. `key` says which standard question it answers, if any. */
+/**
+ * A question the site's home already has. `key` says which standard question it answers, if any: "known_for", "meals",
+ * "service" or "areas" (see above). Pass it whenever the question answers one of the four.
+ */
 export type ExtraFaqItem = FaqItem & { key?: SiteFaqKey }
 
 /** A question's words without case or punctuation: "Do you offer delivery?" → do, you, offer, delivery. */
@@ -47,9 +57,17 @@ const AREA = [
   "area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz",
   // TP.QF0.5: "What locations do you deliver to?", "What's your delivery radius?", "In welche Orte liefert ihr?".
   "location", "radius", "ort",
-  // TP.QF0.8: "Which cities / towns do you deliver to?", "In welche Städte liefert ihr?".
-  "city", "cities", "town", "village", "stadt", "städt", "dorf", "dörf",
 ]
+/**
+ * Towns asked with what or which are the areas question (TP.QF0.8 run 5): "Which cities do you deliver to?", "In welche
+ * Städte liefert ihr?". Whole words, and only with what or which (TP.QF0.7 review): "Do you deliver to Oklahoma City?",
+ * "Do you deliver to the city centre?", "Liefert ihr in die Stadtmitte?" and "Liefert ihr in unser Dorf?" ask about one
+ * place, a detail (TP.QF0.6), so the standard areas question stays on the home (AC5).
+ */
+const TOWNS = new Set([
+  "city", "cities", "town", "towns", "village", "villages",
+  "stadt", "städte", "städten", "dorf", "dörfer", "dörfern", "ortschaft", "ortschaften",
+])
 /** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4), "Lieferort". */
 const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte"]
 /** Whole words asking how far: "How far do you deliver?", "Wie weit liefert ihr?" (TP.QF0.5). With a delivery word only. */
@@ -97,7 +115,7 @@ const NOT_BEST_DISH = ["order", "bestell", "way", "weg", "pay", "zahl"]
 const FOOD = ["food", "meal", "dish", "menu", "cuisine", "essen", "gericht", "speise", "küche", "mahlzeit"]
 /** Verbs that ask for the food without a food word (TP.QF0.5): "What can I eat at your restaurant?", "Was serviert ihr?". */
 const EAT = ["eat", "servier"]
-const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher"])
+const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher", "welchen", "welchem"])
 /** A narrower food question (a diet, an allergen, a price, a time) stays its own question. */
 const NARROW_FOOD = [
   "vegan", "vegetar", "gluten", "allerg", "halal", "kosher", "koscher", "lactose", "laktose", "dairy", "nut", "nuss",
@@ -130,17 +148,31 @@ const DETAIL_MORE = [
   ...OUTSIDE,
 ]
 /**
- * Whole words: "nach" as a word beginning would also match "nachhaltig". "nach Hause" is not a place ("Liefert ihr auch
- * nach Hause?" just asks whether the restaurant delivers), so "nach" counts only when the next word isn't "hause".
+ * The words a plain "do you deliver or offer pickup?" question is made of (TP.QF0.7), as whole words: the delivery and
+ * pickup words themselves and small generic ones. A place, day or time no list can name ("to Bonn", "downtown", "ins
+ * Büro", "in the evening", "bis 22 Uhr", "Lieferzeiten") adds a word outside this list, so the question asks a detail
+ * and stays the site's own: the standard delivery or takeout question stays on the home (AC5).
  */
-const DETAIL_WORDS = new Set(["nach"])
-const NOT_A_PLACE = new Set(["hause", "haus"])
+const PLAIN_SERVICE = new Set([
+  // Delivery and pickup words.
+  "deliver", "delivers", "delivery", "deliveries", "delivering", "takeout", "takeaway", "pickup", "carryout", "collect", "pick", "up", "take", "out", "away", "go",
+  "liefert", "liefern", "liefere", "lieferung", "lieferservice", "lieferdienst", "beliefert", "beliefern", "zustellung",
+  "abholen", "abholung", "abholservice", "selbstabholung", "mitnehmen",
+  // Small generic words, English.
+  "do", "does", "you", "your", "we", "i", "me", "my", "can", "could", "is", "are", "there", "it", "a", "an", "the", "any",
+  "also", "too", "or", "and", "to", "for", "have", "has", "offer", "offers", "provide", "available", "service", "option",
+  "order", "orders", "food", "home",
+  // Small generic words, German. "nach Hause" is not a place (TP.QF0.6 review); "nach Bonn" is, through "bonn".
+  "ihr", "sie", "euch", "bei", "man", "kann", "können", "könnt", "ich", "wir", "es", "gibt", "bietet", "an", "auch",
+  "oder", "und", "ein", "eine", "einen", "einer", "der", "die", "das", "den", "dem", "habt", "haben", "ist", "zum", "zur",
+  "zu", "mir", "uns", "nach", "hause", "mein", "meine", "meinen", "bestellung", "essen", "selbst", "möglich", "sofort",
+])
 
 function asksDetail(all: readonly string[]): boolean {
   return (
     has(DETAIL, all) ||
     has(DETAIL_MORE, all) ||
-    all.some((word, i) => DETAIL_WORDS.has(word) && !NOT_A_PLACE.has(all[i + 1] ?? ""))
+    all.some((word) => !PLAIN_SERVICE.has(word))
   )
 }
 
@@ -156,8 +188,12 @@ function hasArea(all: readonly string[]): boolean {
   return has(AREA, all) || all.some((word) => has(DELIVERS, [word]) && AREA_ENDS.some((end) => word.endsWith(end)))
 }
 
+function asksTowns(all: readonly string[]): boolean {
+  return all.some((word) => TOWNS.has(word)) && all.some((word) => WHAT.has(word))
+}
+
 function asksWhere(all: readonly string[]): boolean {
-  return hasArea(all) || all.some((word) => WHERE.has(word))
+  return hasArea(all) || asksTowns(all) || all.some((word) => WHERE.has(word))
 }
 
 function asksWhatToOrder(all: readonly string[]): boolean {
@@ -214,7 +250,7 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   if (has(NOT_DELIVERY, all)) return false
   const delivers = has(DELIVERS, all)
   if (key === "areas" && has(OUTSIDE, all)) return false
-  if (key === "areas") return (delivers && asksWhere(all)) || (hasArea(all) && has(AREA_VERBS, all))
+  if (key === "areas") return (delivers && asksWhere(all)) || ((hasArea(all) || asksTowns(all)) && has(AREA_VERBS, all))
   return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
 }
 
@@ -226,6 +262,18 @@ const SITE_PATH = /^\/[A-Za-z0-9\-_/]*$/
 
 export function sitePath(link: FaqLink): boolean {
   return SITE_PATH.test(link.path) && !link.path.startsWith("//") && link.label.trim() !== ""
+}
+
+/**
+ * The /faq links to dish pages that are still live (DW4): a page that became a draft or lost its keyword leaves GET
+ * /tag-pages, and with it its 404 (tagPageListed) and the sitemap. The home drops its link from the same list, so it
+ * never links a page that 404s while /faq is still cached. With the list failed (null), the links stay as /faq has them.
+ */
+export function liveDishLinks(items: readonly SiteFaqItem[], pages: readonly TagPageSummary[] | null): SiteFaqItem[] {
+  if (pages === null) return [...items]
+  const live = new Set(pages.map((page) => tagPath(page.slug)))
+  const dish = (path: string) => path.startsWith(`${TAG_PAGES_PREFIX}/`)
+  return items.map((item) => ({ ...item, links: item.links.filter((link) => !dish(link.path) || live.has(link.path)) }))
 }
 
 function appendLinks(existing: readonly FaqLink[] | undefined, added: readonly FaqLink[]): FaqLink[] {

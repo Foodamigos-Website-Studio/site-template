@@ -6,9 +6,23 @@ export type FaqLink = { label: string; path: string }
 
 export type FaqItem = { question: string; answer: string; links?: readonly FaqLink[] }
 
-/** An answer's text for the JSON-LD: the answer, then its links' labels (what the guest sees under it). */
+function folded(text: string): string {
+  return text.normalize("NFKC").toLocaleLowerCase()
+}
+
+/**
+ * An answer's text for the JSON-LD: the answer, then the labels of its links (what the guest sees under it) that the
+ * answer doesn't name yet, each once. So a known-for answer that already names its dishes ("Für frische Poke Bowls ...")
+ * names each dish once (TP.QF0.7 DW5), and one that doesn't still lists them.
+ */
 function answerText(item: FaqItem): string {
-  const labels = (item.links ?? []).map((link) => link.label)
+  const answer = folded(item.answer)
+  const labels: string[] = []
+  for (const link of item.links ?? []) {
+    const label = folded(link.label)
+    if (label === "" || answer.includes(label) || labels.some((other) => folded(other) === label)) continue
+    labels.push(link.label)
+  }
   return labels.length > 0 ? `${item.answer} ${labels.join(", ")}` : item.answer
 }
 
