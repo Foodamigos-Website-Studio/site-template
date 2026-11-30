@@ -203,9 +203,11 @@ describe("merge with the home's own questions (extraItems)", () => {
       "Welche Gerichte gibt es bei euch?",
       "In welche Gegenden liefert ihr?",
     ])
+    // TP.QF0.12: only the shorter (or equal) own question stands in. One that adds a detail asks something else, so the
+    // standard question stays next to it.
     const takeout = mergeFaq(english, [{ question: "Do you offer delivery or takeout to my area?", answer: "Yes." }])
-    expect(takeout.map((item) => item.question)).not.toContain("Do you offer delivery or takeout?")
-    expect(takeout).toHaveLength(4)
+    expect(takeout.map((item) => item.question)).toContain("Do you offer delivery or takeout?")
+    expect(takeout).toHaveLength(5)
   })
 
   // TP.QF0.3 (found in TP.7 run 2) took these by topic; TP.QF0.11 (Nico, 30 Nov): without key they stay next to the
@@ -334,14 +336,13 @@ describe("merge with the home's own questions (extraItems)", () => {
     keepsAllFour(isGerman(question) ? standard : english, question)
   })
 
-  // Near-exact: every word of the standard areas question is in these, so they stand in for it (and only for it).
+  // Every word of the standard areas question plus a detail: until TP.QF0.12 these stood in for it. They are longer than
+  // the standard question, so without key they now stay next to all four (TP.QF0.12, never-drop rule).
   it.each([
     "What areas do you serve food in?",
     "In welche Gegenden liefert ihr Essen?",
-  ])("takes the home's near-exact %j as the areas question and still adds the meals question (AC5, AC8)", (question) => {
-    const site = isGerman(question) ? standard : english
-    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
-    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 3)])
+  ])("keeps the home's %j (the areas question plus a detail) without key next to all four (AC5, AC8, TP.QF0.12)", (question) => {
+    keepsAllFour(isGerman(question) ? standard : english, question)
   })
 
   it.each([

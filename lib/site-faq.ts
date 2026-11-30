@@ -6,8 +6,9 @@
 // for, recommends or is popular for: the dish links go under it), "meals" (what food it serves), "service" (whether it
 // delivers or offers takeout) or "areas" (where it delivers). With `key`, that standard question is never added a second
 // time, whatever the wording. Without `key`, only a near-exact match stands in for a standard question (the same question,
-// or the same question in fewer words: "Do you offer delivery?", E5). Any other own question stays next to all four
-// standard questions, so none is ever dropped or replaced by another topic (Nico's decision, TP.QF0.11, 30 Nov).
+// or the same question in fewer words: "Do you offer delivery?", E5; never a longer one that adds a detail, TP.QF0.12).
+// Any other own question stays next to all four standard questions, so none is ever dropped or replaced by another topic
+// (Nico's decision, TP.QF0.11, 30 Nov).
 import type { FaqItem, FaqLink } from "./faq"
 import type { SiteFaqItem, SiteFaqKey, TagPageSummary } from "./studio-api"
 import { TAG_PAGES_PREFIX, tagPath } from "./tag-pages"
@@ -34,14 +35,17 @@ function sameQuestion(a: string, b: string): boolean {
 }
 
 /**
- * The site's own question asks a standard one in other words when every word of the shorter question is in the longer
+ * The site's own question asks a standard one in fewer words when every word of the own question is in the standard
  * one: "Do you offer delivery?" asks "Do you offer delivery or takeout?" (TP.QF0.2), "Liefert ihr?" asks "Liefert ihr
- * oder kann ich abholen?". The shorter one needs at least two words, so "Delivery?" alone stays its own question.
+ * oder kann ich abholen?". The own question needs at least two words, so "Delivery?" alone stays its own question.
+ * Only this direction: an own question that adds a detail to a standard one ("Do you offer delivery or takeout on
+ * Christmas Day?", "What areas do you serve after 10 pm?") asks something else, so the standard question stays
+ * (TP.QF0.12).
  */
 function asksSame(own: string, standard: string): boolean {
   if (sameQuestion(own, standard)) return true
-  const [shorter, longer] = [new Set(words(own)), new Set(words(standard))].sort((a, b) => a.size - b.size)
-  return shorter.size >= 2 && [...shorter].every((word) => longer.has(word))
+  const [ownWords, standardWords] = [new Set(words(own)), new Set(words(standard))]
+  return ownWords.size >= 2 && ownWords.size <= standardWords.size && [...ownWords].every((word) => standardWords.has(word))
 }
 
 /**
