@@ -27,9 +27,17 @@ export function TagPageView({ page, products, ctas, labels, language }: { page: 
         <ul data-slot="tag-page-ctas">
           {ctas.map((cta) => (
             <li key={cta.key}>
-              <Link href={cta.href} data-cta={cta.key}>
-                {cta.label}
-              </Link>
+              {cta.key === "order_online" ? (
+                // A plain link, as on the home: /menu is the online shop's (proxy.ts), and next/link would prefetch it on
+                // hover or in view, which sets the shop's storefront_* cookies before a cookie choice (TP.QF0.7 DW7).
+                <a href={cta.href} data-cta={cta.key}>
+                  {cta.label}
+                </a>
+              ) : (
+                <Link href={cta.href} data-cta={cta.key}>
+                  {cta.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

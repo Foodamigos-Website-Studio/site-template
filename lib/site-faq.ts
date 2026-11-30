@@ -1,10 +1,20 @@
 // The home FAQ (F-TP): the four standard questions Max writes (GET /faq: known for, meals, delivery or takeout, areas),
 // merged with the questions the site's home already has (extraItems, e.g. v0's own FAQ). The template adds no FAQ text:
 // questions and answers come from /faq in the site's language, or from the site's own items.
+//
+// The site's own items should carry `key` when they answer a standard question: "known_for" (what the restaurant is known
+// for, recommends or is popular for: the dish links go under it), "meals" (what food it serves), "service" (whether it
+// delivers or offers takeout) or "areas" (where it delivers). With `key`, that standard question is never added a second
+// time, whatever the wording. Without `key`, the word rules below decide, and they keep a question that asks a detail (a
+// place, a day, a time, a fee: "Do you deliver to Bonn?") as the site's own, so the standard question stays (AC5).
 import type { FaqItem, FaqLink } from "./faq"
-import type { SiteFaqItem, SiteFaqKey } from "./studio-api"
+import type { SiteFaqItem, SiteFaqKey, TagPageSummary } from "./studio-api"
+import { TAG_PAGES_PREFIX, tagPath } from "./tag-pages"
 
-/** A question the site's home already has. `key` says which standard question it answers, if any. */
+/**
+ * A question the site's home already has. `key` says which standard question it answers, if any: "known_for", "meals",
+ * "service" or "areas" (see above). Pass it whenever the question answers one of the four.
+ */
 export type ExtraFaqItem = FaqItem & { key?: SiteFaqKey }
 
 /** A question's words without case or punctuation: "Do you offer delivery?" → do, you, offer, delivery. */
@@ -56,6 +66,12 @@ const FAR = new Set(["far", "weit"])
 const AREA_VERBS = ["serve", "serving", "cover", "reach", "bedien", "versorg", "abdeck"]
 /** Whole words: "wo" as a word beginning would also match "Woche". */
 const WHERE = new Set(["where", "wo", "wohin", ...FAR])
+/**
+ * Towns asked with what or which and a delivery word are the areas question (TP.QF0.8 run 5): "Which cities do you
+ * deliver to?", "In welche Städte liefert ihr?". Whole words, and only with what or which: "Do you deliver outside the
+ * city?" is one place, a detail (TP.QF0.6), and "Südstadt" is a place too.
+ */
+const TOWNS = new Set(["city", "cities", "town", "towns", "stadt", "städte", "städten", "village", "villages", "dörfer"])
 
 /**
  * The known-for question (TP.QF0.4): "famous", "specialty" or "Spezialität" on their own, "known" or "bekannt" only with
@@ -74,16 +90,29 @@ const KNOWN_MOST = ["bekanntest"]
 const BEST = new Set(["best", "beste", "bestes", "besten", "bester"])
 /** "What's the best way to order food?", "Wie bestelle ich am besten Essen?" ask how to order or pay, not what's best. */
 const NOT_BEST_DISH = ["order", "bestell", "way", "weg", "pay", "zahl"]
+/**
+ * Nico's decision (30 Nov, TP.QF0.7 DW3): asking what to recommend or try, what's popular or a best seller, or what makes
+ * the restaurant special asks the known-for question, so no second "What are you known for?" is added and the dish links
+ * go under the site's own question: "What do you recommend?", "What's your most popular dish?", "What are your best
+ * sellers?", "What should I try?", "What makes you special?", "Was empfehlt ihr?", "Was ist euer beliebtestes Gericht?",
+ * "Was sollte ich unbedingt probieren?", "Was macht euch besonders?". With a what or which word only, and never with a
+ * narrower detail ("Which dish do you recommend for kids?", "Was empfehlt ihr zum Abendessen?").
+ */
+const RECOMMEND = ["recommend", "empfehl", "probier", "popular", "beliebt", "bestsell"]
+/** Whole words: "special" ("daily specials" isn't), "besonders" and "try" ("trying"/"country" never match). */
+const RECOMMEND_WORDS = new Set(["try", "special", "besonders", "besondere", "besonderes"])
+const SELLER = new Set(["seller", "sellers"])
 /** The meals question (TP.QF0.4): a food word asked with what or which ("What's on the menu?", "Was gibt es zu essen?"). */
 const FOOD = ["food", "meal", "dish", "menu", "cuisine", "essen", "gericht", "speise", "küche", "mahlzeit"]
 /** Verbs that ask for the food without a food word (TP.QF0.5): "What can I eat at your restaurant?", "Was serviert ihr?". */
 const EAT = ["eat", "servier"]
-const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher"])
+/** Cooking asks for the food too (TP.QF0.8 run 5): "What do you cook?", "Was kocht ihr?". Whole words ("Kochkurs" isn't). */
+const COOK = new Set(["cook", "cooks", "cooking", "koch", "kocht", "kochen", "kochst"])
+const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher", "welchen", "welchem"])
 /** A narrower food question (a diet, an allergen, a price, a time) stays its own question. */
 const FOOD_DETAIL = [
   "vegan", "vegetar", "gluten", "allerg", "halal", "kosher", "koscher", "lactose", "laktose", "dairy", "nut", "nuss",
-  "spicy", "scharf", "kid", "child", "kinder", "price", "cost", "preis", "kost", "time", "when", "wann", "uhr", "popular",
-  "bestsell", "beliebt", "recommend", "empfehl",
+  "spicy", "scharf", "kid", "child", "kinder", "price", "cost", "preis", "kost", "time", "when", "wann", "uhr",
   // A meal of the day is narrower too (TP.QF0.5 borderline): "Was serviert ihr zum Frühstück?" stays its own question.
   "breakfast", "brunch", "lunch", "dinner", "frühstück", "mittag", "abend",
 ]
@@ -154,9 +183,12 @@ function asksWhere(all: readonly string[]): boolean {
 
 function asksKnownFor(all: readonly string[]): boolean {
   if (has(FAMOUS, all) || (has(KNOWN, all) && all.some((word) => FOR.has(word)))) return true
+  if (has(DELIVERS, all) || hasPickup(all) || has(NOT_BEST_DISH, all) || has(FOOD_DETAIL, all)) return false
+  const bestSeller = all.some((word, i) => BEST.has(word) && SELLER.has(all[i + 1] ?? ""))
+  const recommends = bestSeller || has(RECOMMEND, all) || all.some((word) => RECOMMEND_WORDS.has(word))
+  if (recommends && all.some((word) => WHAT.has(word))) return true
   const superlative = has(KNOWN_MOST, all) || all.some((word) => BEST.has(word))
-  if (!superlative || has(DELIVERS, all) || hasPickup(all) || has(NOT_BEST_DISH, all)) return false
-  return has(FOOD, all) && !has(FOOD_DETAIL, all)
+  return superlative && has(FOOD, all)
 }
 
 /**
@@ -169,7 +201,8 @@ function asksMeals(all: readonly string[]): boolean {
   // A known-for question names food too ("Was ist euer bekanntestes Gericht?"): it never takes the meals slot (TP.QF0.5),
   // whatever order /faq lists the standard questions in.
   if (asksKnownFor(all)) return false
-  return (has(FOOD, all) || has(EAT, all)) && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
+  const food = has(FOOD, all) || has(EAT, all) || all.some((word) => COOK.has(word))
+  return food && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
 }
 
 /**
@@ -193,7 +226,8 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   if (key === "meals") return asksMeals(all)
   if (has(NOT_DELIVERY, all)) return false
   const delivers = has(DELIVERS, all)
-  if (key === "areas") return (delivers && asksWhere(all)) || (hasArea(all) && has(AREA_VERBS, all))
+  const towns = all.some((word) => TOWNS.has(word)) && all.some((word) => WHAT.has(word))
+  if (key === "areas") return (delivers && (asksWhere(all) || towns)) || (hasArea(all) && has(AREA_VERBS, all))
   return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
 }
 
@@ -205,6 +239,18 @@ const SITE_PATH = /^\/[A-Za-z0-9\-_/]*$/
 
 export function sitePath(link: FaqLink): boolean {
   return SITE_PATH.test(link.path) && !link.path.startsWith("//") && link.label.trim() !== ""
+}
+
+/**
+ * The /faq links to dish pages that are still live (DW4): a page that became a draft or lost its keyword leaves GET
+ * /tag-pages, and with it its 404 (tagPageListed) and the sitemap. The home drops its link from the same list, so it
+ * never links a page that 404s while /faq is still cached. With the list failed (null), the links stay as /faq has them.
+ */
+export function liveDishLinks(items: readonly SiteFaqItem[], pages: readonly TagPageSummary[] | null): SiteFaqItem[] {
+  if (pages === null) return [...items]
+  const live = new Set(pages.map((page) => tagPath(page.slug)))
+  const dish = (path: string) => path.startsWith(`${TAG_PAGES_PREFIX}/`)
+  return items.map((item) => ({ ...item, links: item.links.filter((link) => !dish(link.path) || live.has(link.path)) }))
 }
 
 function appendLinks(existing: readonly FaqLink[] | undefined, added: readonly FaqLink[]): FaqLink[] {

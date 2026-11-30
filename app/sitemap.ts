@@ -5,6 +5,14 @@ import { giftCardsOn, reservationsOn } from "@/lib/modules"
 import { getSiteUrl } from "@/lib/seo"
 import { sitemapPaths } from "@/lib/site-pages"
 import { getCompanies, getMenu, getPageMeta, getProject, getTagPages } from "@/lib/studio-api"
+import { tagPath } from "@/lib/tag-pages"
+
+/**
+ * Rendered on every request, never the version prerendered at build (TP.QF0.7 DW8): a build often runs before Max wrote
+ * the dish pages, or without the site API, and that version listed no /tags page. The site API reads keep their own
+ * 300 s cache, the same entries the dish pages and the home FAQ read, so the three agree on which pages are live.
+ */
+export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [origin, project, menu, companies, entries, tagPages] = await Promise.all([getSiteUrl(), getProject(), getMenu(), getCompanies(), getPageMeta(), getTagPages()])
@@ -14,5 +22,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     reservations: reservationsOn(project),
     giftCards: giftCardsOn(project),
   }, entries, tagPages)
-  return paths.map((path) => ({ url: `${origin}${path}`, lastModified: new Date() }))
+  // A dish page's lastmod is when Max last wrote it (updatedAt from GET /tag-pages, DW6), never the request time.
+  const dishUpdated = new Map((tagPages ?? []).map((page) => [tagPath(page.slug), page.updatedAt]))
+  return paths.map((path) => {
+    if (!dishUpdated.has(path)) return { url: `${origin}${path}`, lastModified: new Date() }
+    const updatedAt = dishUpdated.get(path)
+    const lastModified = updatedAt ? new Date(updatedAt) : null
+    return lastModified && !Number.isNaN(lastModified.getTime()) ? { url: `${origin}${path}`, lastModified } : { url: `${origin}${path}` }
+  })
 }

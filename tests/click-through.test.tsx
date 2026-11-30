@@ -38,9 +38,10 @@ vi.mock("next/image", () => ({
 }))
 
 import Home from "@/app/page"
-import sitemap from "@/app/sitemap"
+import sitemap, { dynamic as sitemapDynamic } from "@/app/sitemap"
 import { TagPageRoute } from "@/components/seo/tag-page"
 import { localizedRoute } from "@/lib/localized-routes"
+import { backgroundRequest, menuRoute } from "@/lib/menu-route"
 import { config as proxyConfig } from "@/proxy"
 
 type Recorded = { status: number; body: unknown }
@@ -217,5 +218,89 @@ describe("click-through: keyword save → dish pages → home FAQ → sitemap (r
     expectValidFaqPage(faqPages(after)[0], salamiRefreshedFixture.data.faq.length)
     const home = await renderPage(await Home())
     expect(links(home).filter((href) => href.startsWith("/tags/"))).toContain("/tags/pizza-salami")
+  })
+})
+
+// TP.QF0.7 (F-TP Polish, widened 30 Nov): a drafted dish page, the sitemap's lastmod and build-time version, and the
+// Order online link before a cookie choice. Against the same recordings, with Pizza Funghi set to draft: GET
+// /tag-pages no longer lists it and GET /tag-pages/pizza-funghi answers 404 (as the backend does for a draft).
+describe("TP.QF0.7: drafts, sitemap and the Order online link", () => {
+  const drafted = (): Record<string, Recorded> => {
+    const recorded = recordedSiteApi()
+    delete recorded["/tag-pages/pizza-funghi?lang=de"]
+    recorded["/tag-pages?lang=de"] = { status: 200, body: { data: tagPagesFixture.data.filter((page) => page.slug !== "pizza-funghi") } }
+    return recorded
+  }
+
+  it("DW4: a page set to draft loses its home link at the same time as it 404s and leaves the sitemap, though /faq still links it", async () => {
+    replay(drafted())
+    // /faq is still the cached answer that links the drafted page.
+    expect(faqFixture.data.items[0].links.map((link) => link.path)).toContain("/tags/pizza-funghi")
+
+    const home = await renderPage(await Home())
+    expect(links(home).filter((href) => href.startsWith("/tags/"))).toEqual(["/tags/pizza-margherita", "/tags/pizza-salami"])
+    await expect(TagPageRoute({ params: Promise.resolve({ slug: "pizza-funghi" }) })).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" })
+    const paths = (await sitemap()).map((entry) => entry.url.replace(SITE, ""))
+    expect(paths).not.toContain("/tags/pizza-funghi")
+    expect(paths).toContain("/tags/pizza-salami")
+  })
+
+  it("DW4: with the site API's list down, the home keeps /faq's links (as the dish page keeps its cached render)", async () => {
+    const recorded = recordedSiteApi()
+    recorded["/tag-pages?lang=de"] = { status: 500, body: {} }
+    replay(recorded)
+    const home = await renderPage(await Home())
+    expect(links(home).filter((href) => href.startsWith("/tags/"))).toEqual(["/tags/pizza-margherita", "/tags/pizza-salami", "/tags/pizza-funghi"])
+  })
+
+  it("DW6: each dish page's lastmod is its updatedAt from the site API, not the request time", async () => {
+    const entries = await sitemap()
+    for (const page of tagPagesFixture.data) {
+      const entry = entries.find((item) => item.url === `${SITE}/tags/${page.slug}`)
+      expect(entry?.lastModified).toEqual(new Date(page.updatedAt))
+    }
+    replay(recordedSiteApi(true))
+    const refreshed = (await sitemap()).find((item) => item.url === `${SITE}/tags/pizza-salami`)
+    expect(refreshed?.lastModified).toEqual(new Date(tagPagesRefreshedFixture.data.find((page) => page.slug === "pizza-salami")!.updatedAt))
+  })
+
+  it("DW6: a dish page without updatedAt gets no lastmod rather than the request time", async () => {
+    const recorded = recordedSiteApi()
+    recorded["/tag-pages?lang=de"] = { status: 200, body: { data: [{ slug: "pizza-salami", keyword: "Pizza Salami", updatedAt: null }] } }
+    replay(recorded)
+    const entry = (await sitemap()).find((item) => item.url === `${SITE}/tags/pizza-salami`)
+    expect(entry).toEqual({ url: `${SITE}/tags/pizza-salami` })
+  })
+
+  it("DW8: the sitemap is rendered per request, never the build's version: the first fetch lists every live dish page", async () => {
+    expect(sitemapDynamic).toBe("force-dynamic")
+    // At build the site API had no dish pages (or was down) ...
+    const atBuild = recordedSiteApi()
+    atBuild["/tag-pages?lang=de"] = { status: 200, body: { data: [] } }
+    replay(atBuild)
+    expect((await sitemap()).some((entry) => entry.url.includes("/tags/"))).toBe(false)
+    // ... the first request after it reads the site API again and lists all of them.
+    replay(recordedSiteApi())
+    expect((await sitemap()).map((entry) => entry.url.replace(SITE, "")).filter((path) => path.startsWith("/tags/"))).toEqual(tagPagesFixture.data.map((page) => `/tags/${page.slug}`))
+  })
+
+  it("DW7: the dish page's Order online is a plain link (no next/link prefetch of the shop), the other CTAs stay site links", async () => {
+    const html = await renderTagPage("pizza-salami")
+    const orderOnline = html.match(/<a [^>]*data-cta="order_online"[^>]*>/)?.[0]
+    expect(orderOnline).toBe('<a href="/menu" data-cta="order_online">')
+    expect(html).toContain('data-cta="full_menu"')
+  })
+
+  it("DW7: a background prefetch of /menu sets no storefront_* cookie; opening /menu does, as before", () => {
+    const input = { host: "trattoria-bella.test", pathname: "/menu", search: "", shopOn: true, embedDomain: "trattoria-bella.test", embedOrigin: "https://shop.test", onlineShopUrl: null, language: "de", googleMapsApiKey: null }
+    const headers = (entries: Record<string, string>) => new Headers(entries)
+    const prefetches: Record<string, string>[] = [{ "next-router-prefetch": "1" }, { rsc: "1" }, { purpose: "prefetch" }, { "sec-purpose": "prefetch;prerender" }]
+    for (const prefetch of prefetches) {
+      const background = backgroundRequest(headers(prefetch))
+      expect(background).toBe(true)
+      expect(menuRoute({ ...input, background })).toMatchObject({ kind: "rewrite", cookies: {} })
+    }
+    expect(backgroundRequest(headers({ accept: "text/html" }))).toBe(false)
+    expect(menuRoute({ ...input, background: false })).toMatchObject({ kind: "rewrite", cookies: { storefront_base_path: "/menu", storefront_locale: "de" } })
   })
 })
