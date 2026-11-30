@@ -894,6 +894,31 @@ describe("merge with the home's own questions: TP.QF0.8 wordings", () => {
     expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
   })
 
+  // TP.QF0.7 review: a question about one city, town or village place took the areas slot once "city", "Stadt" and
+  // "Dorf" were area words, so the home lost "What areas do you serve?". Town words count only with what or which now.
+  it.each([
+    ["en", "Do you deliver to Oklahoma City?"],
+    ["en", "Do you deliver to the city centre?"],
+    ["en", "Do you deliver to my village?"],
+    ["en", "Do you deliver into town?"],
+    ["de", "Liefert ihr in die Stadtmitte?"],
+    ["de", "Liefert ihr in unser Dorf?"],
+    ["de", "Liefert ihr in die Stadt?"],
+  ] as const)("keeps the %s one-place question %j as its own and all four standard questions (AC5)", (language, question) => {
+    const site = siteFor(language)
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+  })
+
+  it.each([
+    ["en", "Which cities do you serve?"],
+    ["de", "Welche Dörfer beliefert ihr?"],
+  ] as const)("still takes the %s home's %j as the areas question", (language, question) => {
+    const site = siteFor(language)
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 3)])
+  })
+
   it.each(["de", "en"] as const)("renders a whole %s home of these wordings: four questions, one FAQPage, the dish links on the site's own known-for question", async (language) => {
     const dishLinks = [
       { label: "Poke Bowl", path: "/tags/poke-bowl" },

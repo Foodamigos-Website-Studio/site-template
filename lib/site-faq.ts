@@ -57,9 +57,17 @@ const AREA = [
   "area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz",
   // TP.QF0.5: "What locations do you deliver to?", "What's your delivery radius?", "In welche Orte liefert ihr?".
   "location", "radius", "ort",
-  // TP.QF0.8: "Which cities / towns do you deliver to?", "In welche Städte liefert ihr?".
-  "city", "cities", "town", "village", "stadt", "städt", "dorf", "dörf",
 ]
+/**
+ * Towns asked with what or which are the areas question (TP.QF0.8 run 5): "Which cities do you deliver to?", "In welche
+ * Städte liefert ihr?". Whole words, and only with what or which (TP.QF0.7 review): "Do you deliver to Oklahoma City?",
+ * "Do you deliver to the city centre?", "Liefert ihr in die Stadtmitte?" and "Liefert ihr in unser Dorf?" ask about one
+ * place, a detail (TP.QF0.6), so the standard areas question stays on the home (AC5).
+ */
+const TOWNS = new Set([
+  "city", "cities", "town", "towns", "village", "villages",
+  "stadt", "städte", "städten", "dorf", "dörfer", "dörfern", "ortschaft", "ortschaften",
+])
 /** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4), "Lieferort". */
 const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte"]
 /** Whole words asking how far: "How far do you deliver?", "Wie weit liefert ihr?" (TP.QF0.5). With a delivery word only. */
@@ -180,8 +188,12 @@ function hasArea(all: readonly string[]): boolean {
   return has(AREA, all) || all.some((word) => has(DELIVERS, [word]) && AREA_ENDS.some((end) => word.endsWith(end)))
 }
 
+function asksTowns(all: readonly string[]): boolean {
+  return all.some((word) => TOWNS.has(word)) && all.some((word) => WHAT.has(word))
+}
+
 function asksWhere(all: readonly string[]): boolean {
-  return hasArea(all) || all.some((word) => WHERE.has(word))
+  return hasArea(all) || asksTowns(all) || all.some((word) => WHERE.has(word))
 }
 
 function asksWhatToOrder(all: readonly string[]): boolean {
@@ -238,7 +250,7 @@ function asksTopic(own: string, key: SiteFaqKey): boolean {
   if (has(NOT_DELIVERY, all)) return false
   const delivers = has(DELIVERS, all)
   if (key === "areas" && has(OUTSIDE, all)) return false
-  if (key === "areas") return (delivers && asksWhere(all)) || (hasArea(all) && has(AREA_VERBS, all))
+  if (key === "areas") return (delivers && asksWhere(all)) || ((hasArea(all) || asksTowns(all)) && has(AREA_VERBS, all))
   return key === "service" && (delivers || hasPickup(all)) && !asksWhere(all) && !asksDetail(all)
 }
 

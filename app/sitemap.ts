@@ -11,7 +11,9 @@ import { tagPath } from "@/lib/tag-pages"
  * Rendered on every request, never the version prerendered at build (TP.QF0.7 DW8): a build often runs before Max wrote
  * the dish pages, or without the site API, and that version listed no /tags page. The live dish pages are read fresh
  * (past the 300 s cache and what the build cached), so the first fetch after a build lists every live page and a
- * drafted page leaves at once; the home's link to it goes with the page's own 404 (both read the cached list).
+ * drafted page leaves at once. The home FAQ reads the live list fresh too, so its link to a drafted page goes at the
+ * same time; the dish page itself reads the cached list and falls back to the fresh one only for a slug the cached list
+ * lacks.
  */
 export const dynamic = "force-dynamic"
 
