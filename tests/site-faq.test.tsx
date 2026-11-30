@@ -949,3 +949,144 @@ describe("merge with the home's own questions: TP.QF0.8 wordings", () => {
     expect(mergeFaq(site, own)[0].links).toEqual(dishLinks)
   })
 })
+
+// TP.QF0.9 (found in TP.7 run 6): TP.QF0.7's allow-list counted every word outside it as a detail, so plain "do you
+// deliver or offer pickup at all?" wordings ("Can I get my food delivered?", "Is takeaway possible?", "Kann man bei euch
+// bestellen und abholen?") and ones naming the restaurant ("Does Trattoria Bella deliver?", v0's likely wording) kept
+// their own slot and the standard "Do you offer delivery or takeout?" / "Liefert ihr oder kann ich abholen?" was added
+// a second time (E5, AC8). The restaurant's name comes from GET /project (SiteFaq) and counts as a plain word.
+describe("merge with the home's own questions: plain delivery wordings outside the allow-list (TP.QF0.9)", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const without = (site: SiteFaqItem[], index: number) => questions(site).filter((_, i) => i !== index)
+  const plain = [
+    ["en", "Can I get my food delivered?"],
+    ["en", "Can I have my order delivered?"],
+    ["en", "Can we get delivery?"],
+    ["en", "Can I get takeout?"],
+    ["en", "Is takeaway possible?"],
+    ["en", "Is pickup possible?"],
+    ["en", "Do you guys deliver?"],
+    ["de", "Kann ich mir das Essen liefern lassen?"],
+    ["de", "Kann ich mir Essen liefern lassen?"],
+    ["de", "Kann man bei euch bestellen und abholen?"],
+    // Nico, 30 Nov: an unknown word never makes it a detail, only a place, number, day, time or fee does. So does
+    // "curbside", and so does a name the home's question gives the restaurant other than its project name.
+    ["en", "Do you offer curbside pickup?"],
+    ["en", "Does Pizza Roma deliver?"],
+  ] as const
+  const named = [
+    ["en", "Does Trattoria Bella deliver?"],
+    ["en", "Does Trattoria Bella offer delivery?"],
+    ["en", "Does Trattoria Bella offer takeout?"],
+    ["de", "Liefert Trattoria Bella?"],
+    ["de", "Bietet Trattoria Bella Lieferung an?"],
+  ] as const
+
+  it.each(plain)("takes the %s home's %j as the delivery or takeout question: four questions, no duplicate", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 2)])
+  })
+
+  it.each(named)("takes the %s home's %j naming the restaurant as the delivery or takeout question", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }], { restaurant: "Trattoria Bella" })
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 2)])
+  })
+
+  // A place, time or detail still keeps the standard question (TP.QF0.6/TP.QF0.7), also with the name or these words.
+  it.each([
+    ["en", "Does Trattoria Bella deliver to Bonn?"],
+    ["en", "Can I get my food delivered to my office?"],
+    ["en", "Can I get takeout after 10pm?"],
+    ["en", "Is delivery possible on Sundays?"],
+    ["de", "Liefert Trattoria Bella nach Bonn?"],
+    ["de", "Kann ich mir das Essen ins Büro liefern lassen?"],
+    ["de", "Kann man bei euch bis 22 Uhr bestellen und abholen?"],
+  ] as const)("keeps the %s question %j as its own and all four standard questions", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "No." }], { restaurant: "Trattoria Bella" })
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+  })
+
+  it.each(["de", "en"] as const)("renders a %s home asking with the restaurant's name from /project: four questions, one FAQPage", async (language) => {
+    const site = language === "de" ? standard : english
+    const question = language === "de" ? "Liefert Trattoria Bella?" : "Does Trattoria Bella deliver?"
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: [{ question, answer: "Own answer." }] })
+    expect(html.match(/<details>/g)).toHaveLength(4)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([question, ...without(site, 2)])
+  })
+})
+
+// TP.QF0.10 (found in TP.7 run 6, fixed on TP.QF0.9's branch): the areas words lacked range, suburbs and "-bereich",
+// and the known-for rules lacked what to order, what sets the restaurant apart, what guests love most, its classic and
+// its favourite dish. So the standard areas or known-for question was added next to the home's own one (E5, AC8), and
+// the dish links stayed on the added standard known-for question instead of moving to the home's own.
+describe("merge with the home's own questions: areas and known-for wordings (TP.QF0.10)", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const without = (site: SiteFaqItem[], index: number) => questions(site).filter((_, i) => i !== index)
+  const dishLinks = (site: SiteFaqItem[]) => site[0].links.filter(sitePath)
+
+  it.each([
+    ["en", "What's your delivery range?"],
+    ["en", "Which suburbs do you deliver to?"],
+    ["en", "Which suburbs do you serve?"],
+    ["de", "Was ist euer Lieferbereich?"],
+    ["de", "In welchem Bereich liefert ihr?"],
+  ] as const)("takes the %s home's %j as the areas question: four questions, no duplicate", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 3)])
+  })
+
+  it.each([
+    ["en", "What should I order?"],
+    ["en", "What sets you apart?"],
+    ["en", "What do guests love most?"],
+    ["en", "What's your favourite dish?"],
+    ["en", "What's your classic dish?"],
+    ["de", "Was ist euer Klassiker?"],
+    ["de", "Was bestellen eure Gäste am liebsten?"],
+    ["de", "Was ist euer Lieblingsgericht?"],
+    ["de", "Was sollte ich bestellen?"],
+  ] as const)("takes the %s home's %j as the known-for question, the dish links moving to it", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 0)])
+    expect(dishLinks(site).length).toBeGreaterThan(0)
+    expect(items[0].links).toEqual(dishLinks(site))
+    expect(items.slice(1).every((item) => !item.links?.some((link) => link.path.startsWith("/tags/")))).toBe(true)
+  })
+
+  // Narrower or other questions keep their own slot and all four standard questions stay.
+  it.each([
+    ["en", "What's your price range?"],
+    ["en", "Do you deliver to the suburbs of Bonn?"],
+    ["en", "What should I order for a vegan guest?"],
+    ["en", "What's the best way to order?"],
+    ["en", "Which wine do guests love most?"],
+    ["en", "Which payment method should I use to order?"],
+    ["de", "Welche Weine empfehlt ihr?"],
+    ["de", "Wann sollte ich bestellen?"],
+    ["de", "Wie kann ich bestellen?"],
+  ] as const)("keeps the %s question %j as its own and all four standard questions", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+  })
+
+  it.each(["de", "en"] as const)("renders a %s home asking what guests order most: four questions, the dish links once, under the home's question", async (language) => {
+    const site = language === "de" ? standard : english
+    const question = language === "de" ? "Was bestellen eure Gäste am liebsten?" : "What do guests love most?"
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: [{ question, answer: "Own answer." }] })
+    expect(html.match(/<details>/g)).toHaveLength(4)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    for (const link of dishLinks(site)) expect(html.match(new RegExp(`href="${link.path}"`, "g"))).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([question, ...without(site, 0)])
+  })
+})
