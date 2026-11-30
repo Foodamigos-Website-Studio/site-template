@@ -57,6 +57,8 @@ const AREA = [
   "area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz",
   // TP.QF0.5: "What locations do you deliver to?", "What's your delivery radius?", "In welche Orte liefert ihr?".
   "location", "radius", "ort",
+  // TP.QF0.10: "In welchem Bereich liefert ihr?".
+  "bereich",
 ]
 /**
  * Towns asked with what or which are the areas question (TP.QF0.8 run 5): "Which cities do you deliver to?", "In welche
@@ -68,8 +70,15 @@ const TOWNS = new Set([
   "city", "cities", "town", "towns", "village", "villages",
   "stadt", "städte", "städten", "dorf", "dörfer", "dörfern", "ortschaft", "ortschaften",
 ])
+/** Suburbs are towns too (TP.QF0.10): "Which suburbs do you deliver to?", not "Do you deliver to the suburbs of Bonn?". */
+const SUBURBS = ["suburb", "vorort"]
 /** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4), "Lieferort". */
-const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte"]
+const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte", "bereich", "reichweite"]
+/**
+ * How far the delivery reaches (TP.QF0.10): "What's your delivery range?". Only with a delivery word, so "What's your price
+ * range?" stays its own question.
+ */
+const REACH = ["range"]
 /** Whole words asking how far: "How far do you deliver?", "Wie weit liefert ihr?" (TP.QF0.5). With a delivery word only. */
 const FAR = new Set(["far", "weit"])
 /** Verbs that make an area word the areas question without a delivery word: "Which areas do you serve / cover?". */
@@ -108,6 +117,20 @@ const SPECIAL = new Set(["special", "besonders"])
 const MAKES = ["make", "mach"]
 /** A drink recommendation ("Which wine do you recommend?") is narrower than what the restaurant is known for. */
 const DRINK = ["wine", "wein", "drink", "getränk", "beer", "bier", "cocktail", "coffee", "kaffee", "tea", "tee"]
+/**
+ * TP.QF0.10: more ways to ask what the restaurant is known for, with what or which: its favourite or classic ("What's your
+ * favourite dish?", "Was ist euer Lieblingsgericht?", "Was ist euer Klassiker?"), what sets it apart ("What sets you
+ * apart?"), what guests love or order most ("What do guests love most?", "Was bestellen eure Gäste am liebsten?") and
+ * what to order ("What should I order?", "Was sollte ich bestellen?"). These may name ordering; a way to order or pay
+ * ("What's your favourite way to order?") still isn't the known-for question.
+ */
+const FAVOURITE = ["favourite", "favorite", "liebling", "klassiker"]
+const FAVOURITE_WORDS = new Set(["classics", "apart", "unique", "einzigartig", "liebsten"])
+const LOVE = new Set(["love", "loves"])
+const MOST = new Set(["most"])
+const SHOULD = new Set(["should", "sollte", "sollten", "soll"])
+const ORDERING = ["order", "bestell"]
+const NOT_DISH_WAY = ["way", "weg", "pay", "zahl"]
 const BEST = new Set(["best", "beste", "bestes", "besten", "bester"])
 /** "What's the best way to order food?", "Wie bestelle ich am besten Essen?" ask how to order or pay, not what's best. */
 const NOT_BEST_DISH = ["order", "bestell", "way", "weg", "pay", "zahl"]
@@ -197,19 +220,23 @@ function hasArea(all: readonly string[]): boolean {
 }
 
 function asksTowns(all: readonly string[]): boolean {
-  return all.some((word) => TOWNS.has(word)) && all.some((word) => WHAT.has(word))
+  return (all.some((word) => TOWNS.has(word)) || has(SUBURBS, all)) && all.some((word) => WHAT.has(word))
 }
 
 function asksWhere(all: readonly string[]): boolean {
-  return hasArea(all) || asksTowns(all) || all.some((word) => WHERE.has(word))
+  return hasArea(all) || asksTowns(all) || has(REACH, all) || all.some((word) => WHERE.has(word))
 }
 
 function asksWhatToOrder(all: readonly string[]): boolean {
   const bestSeller = all.some((word, i) => word === "best" && /^sellers?$/.test(all[i + 1] ?? ""))
   const special = all.some((word) => SPECIAL.has(word)) && has(MAKES, all)
   const recommends = has(RECOMMEND, all) || all.some((word) => TRY.has(word)) || bestSeller || special
-  if (!recommends || !all.some((word) => WHAT.has(word))) return false
-  return !has(DELIVERS, all) && !hasPickup(all) && !has(NOT_BEST_DISH, all) && !has(NARROW_FOOD, all) && !has(DRINK, all)
+  const lovedMost = all.some((word) => LOVE.has(word)) && all.some((word) => MOST.has(word))
+  const shouldOrder = all.some((word) => SHOULD.has(word)) && has(ORDERING, all)
+  const favourite = has(FAVOURITE, all) || all.some((word) => FAVOURITE_WORDS.has(word)) || lovedMost || shouldOrder
+  if (!(recommends || favourite) || !all.some((word) => WHAT.has(word))) return false
+  if (has(DELIVERS, all) || hasPickup(all) || has(NARROW_FOOD, all) || has(DRINK, all) || has(NOT_DISH_WAY, all)) return false
+  return favourite || !has(ORDERING, all)
 }
 
 function asksKnownFor(all: readonly string[]): boolean {

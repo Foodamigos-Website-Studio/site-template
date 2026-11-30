@@ -1017,3 +1017,72 @@ describe("merge with the home's own questions: plain delivery wordings outside t
     expect(names).toEqual([question, ...without(site, 2)])
   })
 })
+
+// TP.QF0.10 (found in TP.7 run 6, fixed on TP.QF0.9's branch): the areas words lacked range, suburbs and "-bereich",
+// and the known-for rules lacked what to order, what sets the restaurant apart, what guests love most, its classic and
+// its favourite dish. So the standard areas or known-for question was added next to the home's own one (E5, AC8), and
+// the dish links stayed on the added standard known-for question instead of moving to the home's own.
+describe("merge with the home's own questions: areas and known-for wordings (TP.QF0.10)", () => {
+  const questions = (site: SiteFaqItem[]) => site.map((item) => item.question)
+  const without = (site: SiteFaqItem[], index: number) => questions(site).filter((_, i) => i !== index)
+  const dishLinks = (site: SiteFaqItem[]) => site[0].links.filter(sitePath)
+
+  it.each([
+    ["en", "What's your delivery range?"],
+    ["en", "Which suburbs do you deliver to?"],
+    ["en", "Which suburbs do you serve?"],
+    ["de", "Was ist euer Lieferbereich?"],
+    ["de", "In welchem Bereich liefert ihr?"],
+  ] as const)("takes the %s home's %j as the areas question: four questions, no duplicate", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 3)])
+  })
+
+  it.each([
+    ["en", "What should I order?"],
+    ["en", "What sets you apart?"],
+    ["en", "What do guests love most?"],
+    ["en", "What's your favourite dish?"],
+    ["de", "Was ist euer Klassiker?"],
+    ["de", "Was bestellen eure Gäste am liebsten?"],
+    ["de", "Was ist euer Lieblingsgericht?"],
+    ["de", "Was sollte ich bestellen?"],
+  ] as const)("takes the %s home's %j as the known-for question, the dish links moving to it", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...without(site, 0)])
+    expect(dishLinks(site).length).toBeGreaterThan(0)
+    expect(items[0].links).toEqual(dishLinks(site))
+    expect(items.slice(1).every((item) => !item.links?.some((link) => link.path.startsWith("/tags/")))).toBe(true)
+  })
+
+  // Narrower or other questions keep their own slot and all four standard questions stay.
+  it.each([
+    ["en", "What's your price range?"],
+    ["en", "Do you deliver to the suburbs of Bonn?"],
+    ["en", "What should I order for a vegan guest?"],
+    ["en", "What's the best way to order?"],
+    ["en", "Which wine do guests love most?"],
+    ["en", "Which payment method should I use to order?"],
+    ["de", "Welche Weine empfehlt ihr?"],
+    ["de", "Wann sollte ich bestellen?"],
+    ["de", "Wie kann ich bestellen?"],
+  ] as const)("keeps the %s question %j as its own and all four standard questions", (language, question) => {
+    const site = language === "de" ? standard : english
+    const items = mergeFaq(site, [{ question, answer: "Own answer." }])
+    expect(items.map((item) => item.question)).toEqual([question, ...questions(site)])
+  })
+
+  it.each(["de", "en"] as const)("renders a %s home asking what guests order most: four questions, the dish links once, under the home's question", async (language) => {
+    const site = language === "de" ? standard : english
+    const question = language === "de" ? "Was bestellen eure Gäste am liebsten?" : "What do guests love most?"
+    replaySiteApi({ status: 200, body: { data: { items: site } } })
+    const html = await renderSiteFaq({ extraItems: [{ question, answer: "Own answer." }] })
+    expect(html.match(/<details>/g)).toHaveLength(4)
+    expect(html.match(/<script/g)).toHaveLength(1)
+    for (const link of dishLinks(site)) expect(html.match(new RegExp(`href="${link.path}"`, "g"))).toHaveLength(1)
+    const names = jsonLd(html).mainEntity.map((entity: { name: string }) => entity.name)
+    expect(names).toEqual([question, ...without(site, 0)])
+  })
+})
