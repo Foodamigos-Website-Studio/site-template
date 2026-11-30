@@ -43,13 +43,19 @@ const PICKUP_PHRASES = [["pick", "up"], ["take", "out"], ["take", "away"], ["to"
  * or areas question.
  */
 const NOT_DELIVERY = ["lieferant", "collection", "collector", "point", "punkt", "loyal", "reward", "stamp", "stempel", "bonus", "treue", "prämie"]
-const AREA = ["area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz"]
-/** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4). */
-const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend"]
+const AREA = [
+  "area", "zone", "postcode", "zip", "district", "neighbo", "gegend", "gebiet", "stadtteil", "bezirk", "umkreis", "postleitzahl", "plz",
+  // TP.QF0.5: "What locations do you deliver to?", "What's your delivery radius?", "In welche Orte liefert ihr?".
+  "location", "radius", "ort",
+]
+/** German compounds that end in an area word: "Liefergebiet", "Lieferzone", "Lieferradius" (TP.QF0.4), "Lieferort". */
+const AREA_ENDS = ["gebiet", "zone", "radius", "umkreis", "gegend", "ort", "orte"]
+/** Whole words asking how far: "How far do you deliver?", "Wie weit liefert ihr?" (TP.QF0.5). With a delivery word only. */
+const FAR = new Set(["far", "weit"])
 /** Verbs that make an area word the areas question without a delivery word: "Which areas do you serve / cover?". */
 const AREA_VERBS = ["serve", "serving", "cover", "reach", "bedien", "versorg", "abdeck"]
 /** Whole words: "wo" as a word beginning would also match "Woche". */
-const WHERE = new Set(["where", "wo", "wohin"])
+const WHERE = new Set(["where", "wo", "wohin", ...FAR])
 
 /**
  * The known-for question (TP.QF0.4): "famous", "specialty" or "Spezialität" on their own, "known" or "bekannt" only with
@@ -59,14 +65,27 @@ const WHERE = new Set(["where", "wo", "wohin"])
 const FAMOUS = ["famous", "specialt", "speciali", "signature", "berühmt", "spezialit"]
 const KNOWN = ["known", "bekannt"]
 const FOR = new Set(["for", "für", "wofür"])
+/**
+ * A superlative of known or good with a food word is the known-for question too (TP.QF0.5): "Was ist euer bekanntestes
+ * Gericht?", "What's the best thing on the menu?". Whole words for best ("beste" as a beginning would match "bestellen"),
+ * and not "bestseller" or "most popular" (borderline, they stay the site's own question).
+ */
+const KNOWN_MOST = ["bekanntest"]
+const BEST = new Set(["best", "beste", "bestes", "besten", "bester"])
+/** "What's the best way to order food?", "Wie bestelle ich am besten Essen?" ask how to order or pay, not what's best. */
+const NOT_BEST_DISH = ["order", "bestell", "way", "weg", "pay", "zahl"]
 /** The meals question (TP.QF0.4): a food word asked with what or which ("What's on the menu?", "Was gibt es zu essen?"). */
 const FOOD = ["food", "meal", "dish", "menu", "cuisine", "essen", "gericht", "speise", "küche", "mahlzeit"]
+/** Verbs that ask for the food without a food word (TP.QF0.5): "What can I eat at your restaurant?", "Was serviert ihr?". */
+const EAT = ["eat", "servier"]
 const WHAT = new Set(["what", "which", "was", "welche", "welches", "welcher"])
 /** A narrower food question (a diet, an allergen, a price, a time) stays its own question. */
 const FOOD_DETAIL = [
   "vegan", "vegetar", "gluten", "allerg", "halal", "kosher", "koscher", "lactose", "laktose", "dairy", "nut", "nuss",
   "spicy", "scharf", "kid", "child", "kinder", "price", "cost", "preis", "kost", "time", "when", "wann", "uhr", "popular",
   "bestsell", "beliebt", "recommend", "empfehl",
+  // A meal of the day is narrower too (TP.QF0.5 borderline): "Was serviert ihr zum Frühstück?" stays its own question.
+  "breakfast", "brunch", "lunch", "dinner", "frühstück", "mittag", "abend",
 ]
 /**
  * A delivery or order detail (a fee, a minimum order) asked about food is not the meals question either (TP.QF0.4
@@ -112,7 +131,10 @@ function asksWhere(all: readonly string[]): boolean {
 }
 
 function asksKnownFor(all: readonly string[]): boolean {
-  return has(FAMOUS, all) || (has(KNOWN, all) && all.some((word) => FOR.has(word)))
+  if (has(FAMOUS, all) || (has(KNOWN, all) && all.some((word) => FOR.has(word)))) return true
+  const superlative = has(KNOWN_MOST, all) || all.some((word) => BEST.has(word))
+  if (!superlative || has(DELIVERS, all) || hasPickup(all) || has(NOT_BEST_DISH, all)) return false
+  return has(FOOD, all) && !has(FOOD_DETAIL, all)
 }
 
 /**
@@ -122,7 +144,10 @@ function asksKnownFor(all: readonly string[]): boolean {
  */
 function asksMeals(all: readonly string[]): boolean {
   if (has(DELIVERS, all) || hasPickup(all) || hasArea(all) || has(ORDER_DETAIL, all)) return false
-  return has(FOOD, all) && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
+  // A known-for question names food too ("Was ist euer bekanntestes Gericht?"): it never takes the meals slot (TP.QF0.5),
+  // whatever order /faq lists the standard questions in.
+  if (asksKnownFor(all)) return false
+  return (has(FOOD, all) || has(EAT, all)) && all.some((word) => WHAT.has(word)) && !has(FOOD_DETAIL, all)
 }
 
 /**
@@ -135,6 +160,9 @@ function asksMeals(all: readonly string[]): boolean {
  * TP.QF0.4: "Was ist euer Liefergebiet?", "Welche Gegenden beliefert ihr?" and "Which areas do you serve?" ask the areas
  * question; "What are you famous for?" and "Was ist eure Spezialität?" the known-for one; "What's on the menu?" and
  * "Welche Speisen bietet ihr an?" the meals one ("Which dishes are vegan?" stays its own question).
+ * TP.QF0.5: "In welche Orte liefert ihr?", "How far do you deliver?" and "What's your delivery radius?" ask the areas
+ * question; "Was serviert ihr?" and "What can I eat at your restaurant?" the meals one; "Was ist euer bekanntestes
+ * Gericht?" and "What's the best thing on the menu?" the known-for one, never the meals one.
  */
 function asksTopic(own: string, key: SiteFaqKey): boolean {
   const all = words(own)
