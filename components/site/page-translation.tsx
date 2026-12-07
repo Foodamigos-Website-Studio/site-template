@@ -1,7 +1,8 @@
 // Translates the page in the browser when the visitor chose the other language (F-WT, lib/translation.ts): once on
 // load, on every switch, and when the page changes (client navigation, content added later). It also adds the choice
 // to every /menu link the visitor follows (?lng=), so the shop opens in it where /menu can't read the cookie (WT.QF0.5).
-// Renders nothing; keep it in the root layout. The server HTML stays in the site's language.
+// Renders nothing; keep it in the root layout with `keep={addressTexts(companies)}`, so the restaurant's addresses stay
+// as stored (SV.QF1.3). The server HTML stays in the site's language.
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -35,10 +36,13 @@ export function PageTranslation({
   siteLanguage = SITE_LANGUAGE,
   apiUrl = `${STUDIO_API_URL}/api/projects/${PROJECT_UUID}`,
   navigate = openPage,
+  keep = [],
 }: {
   siteLanguage?: string
   apiUrl?: string
   navigate?: (url: string) => void
+  /** Texts never translated: the restaurant's addresses (addressTexts in lib/translation.ts). */
+  keep?: readonly string[]
 }) {
   // Made once and kept across the effect's runs: React StrictMode (v0 previews, next dev) runs the effect twice, and a
   // page translation made on the second run would take the first run's English for the page's originals, translate
@@ -46,10 +50,12 @@ export function PageTranslation({
   // shares its request.
   const translator = useRef<{ apiUrl: string; translate: ReturnType<typeof createTranslator> } | null>(null)
   const pageTranslation = useRef<ReturnType<typeof createPageTranslation> | null>(null)
+  const kept = useRef(keep)
+  kept.current = keep
 
   useEffect(() => {
     if (translator.current?.apiUrl !== apiUrl) translator.current = { apiUrl, translate: createTranslator(siteApiTranslate(apiUrl)) }
-    const page = (pageTranslation.current ??= createPageTranslation(() => document.body, (texts, target) => translator.current!.translate(texts, target)))
+    const page = (pageTranslation.current ??= createPageTranslation(() => document.body, (texts, target) => translator.current!.translate(texts, target), { keep: () => kept.current }))
     let language = chosenLanguage(storedLanguage(), siteLanguage)
     let pending: ReturnType<typeof setTimeout> | null = null
 

@@ -5,6 +5,9 @@
 // sees the cookie (its preview proxy drops the Cookie header; a third-party iframe may block it), so /menu links also
 // carry the choice as ?lng= (WT.QF0.5, <PageTranslation />).
 
+import { fullAddress } from "./hours"
+import type { Company } from "./studio-api"
+
 export const LANGUAGE_STORAGE_KEY = "site_language"
 export const LANGUAGE_COOKIE = "site_language"
 export const LANGUAGE_CHANGE_EVENT = "site-language-change"
@@ -126,9 +129,47 @@ export function fixedText(text: string): boolean {
   return !/\p{L}/u.test(value) || EMAIL.test(value) || URL_TEXT.test(value) || CODE.test(value)
 }
 
+// --- The restaurant's addresses (SV.QF1.3) ----------------------------------------------------------------------
+
+/**
+ * The address texts the translator must never get, from the site API's locations: each location's full address, street,
+ * postcode with city, and city ("Teststraße 1, 10115 Berlin", "Teststraße 1", "10115 Berlin", "Berlin"). Google turned
+ * "Teststraße 1" into "Test Street 1"; an address stays exactly as stored, wherever v0 renders it.
+ */
+export function addressTexts(companies: readonly Pick<Company, "address" | "zip_code" | "city">[]): string[] {
+  const texts = companies.flatMap((company) => [fullAddress(company), company.address, [company.zip_code, company.city].filter(Boolean).join(" "), company.city])
+  return [...new Set(texts.map((text) => text?.trim() ?? "").filter((text) => text !== ""))]
+}
+
+type Part = { text: string; send: boolean }
+
+/**
+ * A text cut into what is sent and what stays: a text that is one of `keep` stays whole; a kept text with a digit
+ * (street and number, postcode and city, the full address) also stays inside a longer one ("Besuche uns in der
+ * Teststraße 1" sends only "Besuche uns in der "); a kept text without a digit (a city) stays only as a whole text, so
+ * "Pizza wie in Neapel" is still translated as one sentence. Fixed text (numbers, symbols, codes) is never sent.
+ */
+function parts(text: string, keep: readonly string[]): Part[] {
+  if (keep.includes(text.trim())) return [{ text, send: false }]
+  const inside = keep.filter((value) => /\d/.test(value)).sort((a, b) => b.length - a.length)
+  if (inside.length === 0) return [{ text, send: !fixedText(text) }]
+  const pattern = new RegExp(`(?<![\\p{L}\\d])(${inside.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\d])`, "u")
+  return text
+    .split(pattern)
+    .filter((part) => part !== "")
+    .map((part) => ({ text: part, send: !inside.includes(part) && !fixedText(part) }))
+}
+
+/** `translation` with the whitespace around `text`, so a translated text keeps its place between words and elements. */
+function withSpace(text: string, translation: string): string {
+  const [, lead, , trail] = text.match(/^(\s*)([\s\S]*?)(\s*)$/) ?? ["", "", text, ""]
+  return `${lead}${translation}${trail}`
+}
+
 // --- The page ------------------------------------------------------------------------------------------------------
 
-const SKIPPED = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "SVG", "TEMPLATE", "IFRAME"])
+// ADDRESS (SV.QF1.3): an address stays exactly as stored in every language.
+const SKIPPED = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "SVG", "TEMPLATE", "IFRAME", "ADDRESS"])
 const ATTRIBUTES = ["placeholder", "alt", "title", "aria-label"] as const
 
 type Original = { text: Map<Text, string>; attributes: Map<Element, Map<string, string>> }
@@ -137,9 +178,14 @@ type Original = { text: Map<Text, string>; attributes: Map<Element, Map<string, 
  * What the page showed in the site's language, so switching back restores it exactly. The page keeps changing after a
  * translation (React rewrites text and attributes in place: opening state, counters, form hints), so the last value
  * written to each text and attribute is kept too: a value that differs from it was written by the page, and becomes
- * that node's new original (WT.2 review).
+ * that node's new original (WT.2 review). `keep`: texts never sent, like the restaurant's addresses (addressTexts).
  */
-export function createPageTranslation(root: () => Element | null, translate: (texts: readonly string[], target: SwitchLanguage) => Promise<string[]>) {
+export function createPageTranslation(
+  root: () => Element | null,
+  translate: (texts: readonly string[], target: SwitchLanguage) => Promise<string[]>,
+  options: { keep?: readonly string[] | (() => readonly string[]) } = {},
+) {
+  const keep = (): readonly string[] => (typeof options.keep === "function" ? options.keep() : (options.keep ?? []))
   const original: Original = { text: new Map(), attributes: new Map() }
   const written = { text: new Map<Text, string>(), attributes: new Map<Element, Map<string, string>>() }
   let run = 0
@@ -234,21 +280,25 @@ export function createPageTranslation(root: () => Element | null, translate: (te
       return
     }
 
-    // Fixed text (codes, numbers, symbols, emails, phone numbers, URLs) is never sent and stays as it is (SV.QF0.2).
-    const textNodes = [...original.text].filter(([, text]) => !fixedText(text))
+    // Fixed text (codes, numbers, symbols, emails, phone numbers, URLs) is never sent and stays as it is (SV.QF0.2),
+    // nor are the restaurant's addresses, alone or inside a text (SV.QF1.3).
+    const kept = keep()
+    const textNodes = [...original.text].map(([node, text]) => ({ node, text, parts: parts(text, kept) })).filter(({ parts }) => parts.some((part) => part.send))
     const attributes = [...original.attributes]
       .flatMap(([el, saved]) => [...saved].map(([name, value]) => ({ el, name, value })))
-      .filter(({ value }) => !fixedText(value))
-    const translated = await translate([...textNodes.map(([, text]) => text.trim()), ...attributes.map(({ value }) => value.trim())], language)
+      .filter(({ value }) => !fixedText(value) && !kept.includes(value.trim()))
+    const translated = await translate(
+      [...textNodes.flatMap(({ parts }) => parts.filter((part) => part.send).map((part) => part.text.trim())), ...attributes.map(({ value }) => value.trim())],
+      language,
+    )
     if (current !== run) return // a newer switch or page change won
 
     let index = 0
-    for (const [node, text] of textNodes) {
-      const value = translated[index++]!
+    for (const { node, text, parts } of textNodes) {
+      const value = parts.map((part) => (part.send ? withSpace(part.text, translated[index++]!) : part.text)).join("")
       // The page changed this text while it was being translated: leave it, the next pass translates the new one.
       if (node.data !== (written.text.get(node) ?? text)) continue
-      const [, lead, , trail] = text.match(/^(\s*)([\s\S]*?)(\s*)$/) ?? ["", "", text, ""]
-      writeText(node, `${lead}${value}${trail}`)
+      writeText(node, value)
     }
     for (const { el, name, value } of attributes) {
       const translation = translated[index++]!

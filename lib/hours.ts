@@ -1,6 +1,6 @@
 // Opening hours from the site API: periods {open: {day 0–6 (0 = Sunday), hour, minute}, close: {...}} in the location's
 // timezone. Grouped per weekday for display, and "open now" in that timezone.
-import type { OpeningPeriod } from "./studio-api"
+import type { Company, OpeningPeriod } from "./studio-api"
 
 export type DayHours = { day: number; name: string; ranges: string[] }
 
@@ -41,6 +41,11 @@ export function isOpenNow(periods: OpeningPeriod[], timezone: string, now = new 
 }
 
 /** A Google Maps search link for the address (no embedded map). */
+/** A location's address as one line, the way the site shows it: "Teststraße 1, 10115 Berlin". */
+export function fullAddress(company: Pick<Company, "address" | "zip_code" | "city">): string {
+  return [company.address, [company.zip_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+}
+
 export function mapsUrl(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
 }
