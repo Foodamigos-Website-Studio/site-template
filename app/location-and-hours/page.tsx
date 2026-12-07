@@ -6,12 +6,10 @@ import { notFound } from "next/navigation"
 
 import { LocationMap } from "@/components/locations/location-map"
 import { SITE_LANGUAGE } from "@/lib/config"
-import { isOpenNow, mapsUrl, weekHours } from "@/lib/hours"
+import { fullAddress, isOpenNow, mapsUrl, weekHours } from "@/lib/hours"
 import { localizedPath } from "@/lib/localized-routes"
 import { pageMetadata } from "@/lib/seo"
-import { getCompanies, getLegal, getProject, type Company } from "@/lib/studio-api"
-
-const fullAddress = (company: Company) => [company.address, [company.zip_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+import { getCompanies, getLegal, getProject } from "@/lib/studio-api"
 
 export async function generateMetadata(): Promise<Metadata> {
   const [project, companies] = await Promise.all([getProject(), getCompanies()])
@@ -34,7 +32,8 @@ export default async function LocationsPage() {
         return (
           <article key={company.uuid} data-slot="location" data-open={isOpenNow(company.opening_hours, company.timezone) || undefined}>
             <h2>{company.name}</h2>
-            <address>
+            {/* The address stays as stored in every language (SV.QF1.3): never translated, by the DE/EN switch or the browser. */}
+            <address translate="no">
               {address}
               {company.phone_number ? (
                 <>
