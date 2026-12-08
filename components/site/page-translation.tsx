@@ -1,8 +1,8 @@
 // Translates the page in the browser when the visitor chose the other language (F-WT, lib/translation.ts): once on
 // load, on every switch, and when the page changes (client navigation, content added later). It also adds the choice
 // to every /menu link the visitor follows (?lng=), so the shop opens in it where /menu can't read the cookie (WT.QF0.5).
-// Renders nothing; keep it in the root layout with `keep={addressTexts(companies)}`, so the restaurant's addresses stay
-// as stored (SV.QF1.3). The server HTML stays in the site's language.
+// Renders nothing; keep it in the root layout with `keep` set to the restaurant's addresses and names (addressTexts,
+// nameTexts), so they stay as stored (SV.QF1.3, SV.QF2.1). The server HTML stays in the site's language.
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -41,7 +41,7 @@ export function PageTranslation({
   siteLanguage?: string
   apiUrl?: string
   navigate?: (url: string) => void
-  /** Texts never translated: the restaurant's addresses (addressTexts in lib/translation.ts). */
+  /** Texts never translated: the restaurant's addresses and names (addressTexts, nameTexts in lib/translation.ts). */
   keep?: readonly string[]
 }) {
   // Made once and kept across the effect's runs: React StrictMode (v0 previews, next dev) runs the effect twice, and a

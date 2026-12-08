@@ -15,7 +15,7 @@ import { SITE_LANGUAGE } from "@/lib/config"
 import { CONSENT_COOKIE, consentFromCookie } from "@/lib/consent"
 import { getSiteUrl, siteMetadata } from "@/lib/seo"
 import { getCompanies, getLegal, getProject } from "@/lib/studio-api"
-import { addressTexts } from "@/lib/translation"
+import { addressTexts, nameTexts } from "@/lib/translation"
 
 import "./globals.css"
 
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Keep the ConsentProvider, ConsentBanner, Analytics and RestaurantJsonLd: they are the site's legal and SEO base, the
 // PageLoader, which shows that the next page is loading, the PromoBar above the header (F-PB) and the PageTranslation
-// behind the header's DE/EN switch, which keeps the restaurant's addresses as stored (SV.QF1.3).
+// behind the header's DE/EN switch, which keeps the restaurant's addresses (SV.QF1.3) and names (SV.QF2.1) as stored.
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const [cookieStore, legal, project, companies] = await Promise.all([cookies(), getLegal(), getProject(), getCompanies()])
   const consent = consentFromCookie(`${CONSENT_COOKIE}=${cookieStore.get(CONSENT_COOKIE)?.value ?? ""}`)
@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <Analytics umamiWebsiteId={project?.umami_website_id} />
         </ConsentProvider>
         <RestaurantJsonLd />
-        <PageTranslation keep={addressTexts(companies ?? [])} />
+        <PageTranslation keep={[...addressTexts(companies ?? []), ...nameTexts(project, companies ?? [])]} />
       </body>
     </html>
   )

@@ -1,7 +1,7 @@
 // The site's header: design it like the inspiration (logo, navigation, the "Order online" link to /menu when the
 // online shop module is on). It keeps <LanguageSwitch /> (DE/EN, F-WT). A placeholder until v0 builds it; the menu item
 // ("Speisekarte") always links to /menu. The menu (the mobile menu too) keeps <SocialLinks />: an icon per set social
-// profile, nothing when none is set.
+// profile, nothing when none is set. The restaurant's name stays as stored in every language: translate="no" (SV.QF2.1).
 import Link from "next/link"
 
 import { LanguageSwitch } from "@/components/site/language-switch"
@@ -17,7 +17,7 @@ export async function SiteHeader() {
   return (
     <header>
       <div>
-        <Link href="/">
+        <Link href="/" translate="no">
           {project?.name}
         </Link>
       </div>

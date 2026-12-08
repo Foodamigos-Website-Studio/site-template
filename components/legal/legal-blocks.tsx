@@ -1,5 +1,6 @@
 // A legal page's sections from the site API, block by block. Style it to the site's design (typography, spacing);
-// keep every block type and the content as it comes.
+// keep every block type and the content as it comes. The imprint's values (definition_list: legal name, owner, address,
+// register…) are the legal profile's and stay as stored in every language: translate="no" (SV.QF2.1).
 import type { LegalBlock, LegalPage } from "@/lib/studio-api"
 
 import { InlineText } from "./inline-text"
@@ -31,12 +32,12 @@ function Block({ block }: { block: LegalBlock }) {
     case "definition_list":
       return (
         <div>
-          {block.heading ? <h3>{block.heading}</h3> : null}
+          {block.heading ? <h3 translate="no">{block.heading}</h3> : null}
           <dl>
             {block.items.map((item) => (
               <div key={item.term}>
                 <dt>{item.term}</dt>
-                <dd>{item.value}</dd>
+                <dd translate="no">{item.value}</dd>
               </div>
             ))}
           </dl>

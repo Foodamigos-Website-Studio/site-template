@@ -6,7 +6,7 @@
 // carry the choice as ?lng= (WT.QF0.5, <PageTranslation />).
 
 import { fullAddress } from "./hours"
-import type { Company } from "./studio-api"
+import type { BusinessProfile, Company, Project } from "./studio-api"
 
 export const LANGUAGE_STORAGE_KEY = "site_language"
 export const LANGUAGE_COOKIE = "site_language"
@@ -36,15 +36,19 @@ export function menuLanguage(choice: { query?: string | null; cookie?: string | 
  */
 export function menuLinkWithLanguage(href: string, pageUrl: string, choice: string | null): string | null {
   if (!choice) return null
-  let url: URL
+  const url = menuUrl(href, pageUrl)
+  if (!url || /(?:^\?|&)lng=/.test(url.search)) return null
+  return `${url.pathname}${url.search}${url.search ? "&" : "?"}lng=${encodeURIComponent(choice)}${url.hash}`
+}
+
+/** The link's URL when it goes to /menu or /menu/… on this site (the online shop), else null. */
+function menuUrl(href: string, pageUrl: string): URL | null {
   try {
-    url = new URL(href, pageUrl)
+    const url = new URL(href, pageUrl)
+    return url.origin === new URL(pageUrl).origin && (url.pathname === "/menu" || url.pathname.startsWith("/menu/")) ? url : null
   } catch {
     return null
   }
-  if (url.origin !== new URL(pageUrl).origin || (url.pathname !== "/menu" && !url.pathname.startsWith("/menu/"))) return null
-  if (/(?:^\?|&)lng=/.test(url.search)) return null
-  return `${url.pathname}${url.search}${url.search ? "&" : "?"}lng=${encodeURIComponent(choice)}${url.hash}`
 }
 
 /** The cookie that carries the choice to /menu, for a year. */
@@ -129,7 +133,7 @@ export function fixedText(text: string): boolean {
   return !/\p{L}/u.test(value) || EMAIL.test(value) || URL_TEXT.test(value) || CODE.test(value)
 }
 
-// --- The restaurant's addresses (SV.QF1.3) ----------------------------------------------------------------------
+// --- The restaurant's addresses and names (SV.QF1.3, SV.QF2.1) --------------------------------------------------
 
 /**
  * The address texts the translator must never get, from the site API's locations: each location's full address, street,
@@ -141,17 +145,32 @@ export function addressTexts(companies: readonly Pick<Company, "address" | "zip_
   return [...new Set(texts.map((text) => text?.trim() ?? "").filter((text) => text !== ""))]
 }
 
+/**
+ * The names the translator must never get, from the site API: the restaurant's (the project's and each location's) and
+ * each location's legal name and owner from its legal profile. Sent on its own, without context, Google turned the
+ * restaurant "FoodAmigos Studio V2 DEV Test" into "FoodAmigos Studio V2 Entwicklertest" and the imprint's owner
+ * "Demo Demo" into "Hide Hide"; a name stays exactly as stored, wherever v0 renders it.
+ */
+export function nameTexts(
+  project: Pick<Project, "name"> | null | undefined,
+  companies: readonly (Pick<Company, "name"> & { business_profile: Pick<BusinessProfile, "legal_name" | "owner"> | null })[],
+): string[] {
+  const texts = [project?.name, ...companies.flatMap((company) => [company.name, company.business_profile?.legal_name, company.business_profile?.owner])]
+  return [...new Set(texts.map((text) => text?.trim() ?? "").filter((text) => text !== ""))]
+}
+
 type Part = { text: string; send: boolean }
 
 /**
- * A text cut into what is sent and what stays: a text that is one of `keep` stays whole; a kept text with a digit
- * (street and number, postcode and city, the full address) also stays inside a longer one ("Besuche uns in der
- * Teststraße 1" sends only "Besuche uns in der "); a kept text without a digit (a city) stays only as a whole text, so
- * "Pizza wie in Neapel" is still translated as one sentence. Fixed text (numbers, symbols, codes) is never sent.
+ * A text cut into what is sent and what stays: a text that is one of `keep` stays whole; a kept text with a digit or of
+ * more than one word (street and number, postcode and city, the full address, a name like "Trattoria Bella") also stays
+ * inside a longer one ("Besuche uns in der Teststraße 1" sends only "Besuche uns in der "); a kept single word (a city,
+ * a one-word name) stays only as a whole text, so "Pizza wie in Neapel" is still translated as one sentence. Fixed text
+ * (numbers, symbols, codes) is never sent.
  */
 function parts(text: string, keep: readonly string[]): Part[] {
   if (keep.includes(text.trim())) return [{ text, send: false }]
-  const inside = keep.filter((value) => /\d/.test(value)).sort((a, b) => b.length - a.length)
+  const inside = keep.filter((value) => /[\d\s]/.test(value)).sort((a, b) => b.length - a.length)
   if (inside.length === 0) return [{ text, send: !fixedText(text) }]
   const pattern = new RegExp(`(?<![\\p{L}\\d])(${inside.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\d])`, "u")
   return text
@@ -166,6 +185,40 @@ function withSpace(text: string, translation: string): string {
   return `${lead}${translation}${trail}`
 }
 
+// --- Short labels (SV.QF2.1) ------------------------------------------------------------------------------------
+
+/**
+ * Short labels with the meaning they have on a restaurant's site, both ways; the first text of the other language is
+ * the translation. Sent on its own, without context, Google turned the /menu link "Zur Karte" into "Go to map", the
+ * contact form's "Nachricht" into "News", the imprint's "Unternehmen" into "Pursue" and "Inhaber" into "owner", and the
+ * popup "Your table is waiting" into "Ihr Tisch ist reserviert", which promises a booking. `menuLink`: only on a link to
+ * /menu, where "Karte" is the menu (elsewhere it may be a map).
+ */
+const LABELS: readonly { de: readonly string[]; en: readonly string[]; menuLink?: true }[] = [
+  { de: ["Zur Speisekarte", "Zur Karte"], en: ["View menu", "To the menu"], menuLink: true },
+  { de: ["Speisekarte", "Karte"], en: ["Menu"], menuLink: true },
+  { de: ["Nachricht"], en: ["Message"] },
+  { de: ["Unternehmen"], en: ["Company"] },
+  { de: ["Inhaber"], en: ["Owner"] },
+  { de: ["Ihr Tisch wartet auf Sie", "Ihr Tisch wartet"], en: ["Your table is waiting"] },
+]
+
+/**
+ * The fixed translation of a short label (LABELS) from the site's language into `target`, whole text only, matched
+ * whatever its case, written in the original's case (ZUR KARTE becomes VIEW MENU) with its trailing ":", "." or "*";
+ * null for any other text, which the translator gets.
+ */
+export function labelTranslation(text: string, from: string, target: string, { menuLink = false }: { menuLink?: boolean } = {}): string | null {
+  if ((from !== "de" && from !== "en") || (target !== "de" && target !== "en") || from === target) return null
+  const [, words = "", end = ""] = text.trim().match(/^([\s\S]*?)([\s:.!*]*)$/u) ?? []
+  const key = words.replace(/\s+/g, " ").toLowerCase()
+  const label = LABELS.find((entry) => (menuLink || !entry.menuLink) && entry[from].some((value) => value.toLowerCase() === key))
+  if (!label) return null
+  const translation = label[target][0]!
+  if (words === words.toUpperCase() && words !== words.toLowerCase()) return `${translation.toUpperCase()}${end}`
+  return `${words === words.toLowerCase() ? translation.toLowerCase() : translation}${end}`
+}
+
 // --- The page ------------------------------------------------------------------------------------------------------
 
 // ADDRESS (SV.QF1.3): an address stays exactly as stored in every language.
@@ -178,7 +231,8 @@ type Original = { text: Map<Text, string>; attributes: Map<Element, Map<string, 
  * What the page showed in the site's language, so switching back restores it exactly. The page keeps changing after a
  * translation (React rewrites text and attributes in place: opening state, counters, form hints), so the last value
  * written to each text and attribute is kept too: a value that differs from it was written by the page, and becomes
- * that node's new original (WT.2 review). `keep`: texts never sent, like the restaurant's addresses (addressTexts).
+ * that node's new original (WT.2 review). `keep`: texts never sent, like the restaurant's addresses and names
+ * (addressTexts, nameTexts).
  */
 export function createPageTranslation(
   root: () => Element | null,
@@ -193,8 +247,14 @@ export function createPageTranslation(
   const excluded = (element: Element | null): boolean => {
     for (let node = element; node; node = node.parentElement) {
       if (SKIPPED.has(node.tagName.toUpperCase()) || node.hasAttribute("data-no-translate") || node.getAttribute("translate") === "no") return true
+      if (node.classList.contains("notranslate")) return true // Google's own mark (SV.QF2.1)
     }
     return false
+  }
+  /** True inside a link to /menu (a short label like "Karte" there is the menu). */
+  const inMenuLink = (element: Element | null): boolean => {
+    const link = element?.closest("a[href]")
+    return !!link && menuUrl(link.getAttribute("href")!, link.ownerDocument.baseURI) !== null
   }
 
   const writeText = (node: Text, value: string) => {
@@ -281,18 +341,22 @@ export function createPageTranslation(
     }
 
     // Fixed text (codes, numbers, symbols, emails, phone numbers, URLs) is never sent and stays as it is (SV.QF0.2),
-    // nor are the restaurant's addresses, alone or inside a text (SV.QF1.3).
+    // nor are the restaurant's addresses and names, alone or inside a text (SV.QF1.3, SV.QF2.1).
     const kept = keep()
     const textNodes = [...original.text].map(([node, text]) => ({ node, text, parts: parts(text, kept) })).filter(({ parts }) => parts.some((part) => part.send))
     const attributes = [...original.attributes]
       .flatMap(([el, saved]) => [...saved].map(([name, value]) => ({ el, name, value })))
       .filter(({ value }) => !fixedText(value) && !kept.includes(value.trim()))
-    const translated = await translate(
-      [...textNodes.flatMap(({ parts }) => parts.filter((part) => part.send).map((part) => part.text.trim())), ...attributes.map(({ value }) => value.trim())],
-      language,
-    )
+    // A short label with a fixed translation is not sent either (SV.QF2.1): on its own, Google guesses its meaning.
+    const texts = [
+      ...textNodes.flatMap(({ node, parts }) => parts.filter((part) => part.send).map((part) => ({ text: part.text.trim(), element: node.parentElement }))),
+      ...attributes.map(({ el, value }) => ({ text: value.trim(), element: el })),
+    ].map(({ text, element }) => ({ text, label: labelTranslation(text, siteLanguage, language, { menuLink: inMenuLink(element) }) }))
+    const answers = await translate(texts.filter(({ label }) => label === null).map(({ text }) => text), language)
     if (current !== run) return // a newer switch or page change won
 
+    let answer = 0
+    const translated = texts.map(({ label }) => label ?? answers[answer++]!)
     let index = 0
     for (const { node, text, parts } of textNodes) {
       const value = parts.map((part) => (part.send ? withSpace(part.text, translated[index++]!) : part.text)).join("")
