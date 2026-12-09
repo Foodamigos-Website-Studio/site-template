@@ -24,3 +24,18 @@ check:
   rules:
     # Every pushed branch, like GitHub's on: push (an MR shows its branch's pipeline; no duplicate MR pipeline).
     - if: $CI_COMMIT_BRANCH
+
+# Fails on a CRITICAL advisory in a production dependency; lower severities are listed but
+# don't fail it. Every website starts from this repository, so a vulnerable dependency here
+# ships into every new site.
+npm-audit:
+  stage: check
+  image: node:24-slim
+  needs: []
+  retry:
+    max: 1
+    when: [script_failure]
+  script:
+    - corepack enable && pnpm audit --prod --audit-level critical
+  rules:
+    - if: $CI_COMMIT_BRANCH
