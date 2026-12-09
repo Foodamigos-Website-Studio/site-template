@@ -40,10 +40,11 @@ unstyled default markup: replace any page's markup freely, keep its data, hooks 
   never `app/contact`. Max registers it in Website Studio (`page_meta_update`), which puts it in the sitemap and the
   SEO tab; never hard-code meta tags or sitemap entries.
 - The legal pages stay `noindex` and out of the sitemap; the coupons page stays out of the navigation.
-- **Addresses stay as stored** in every language: render a location's address (footer, contact, location sections) in
-  an `<address>` element, which the DE/EN switch never translates; the root layout's `<PageTranslation keep>` also keeps
-  the restaurant's street, postcode and city wherever they show. Mark any other fixed text (a name, a code in a
-  sentence) `translate="no"`.
+- **Addresses and names stay as stored** in every language: render a location's address (footer, contact, location
+  sections) in an `<address>` element, which the DE/EN switch never translates, and mark every stored name (the
+  restaurant's in the header and footer, a location's, a person's) and any other fixed text (a code in a sentence)
+  `translate="no"`. The root layout's `<PageTranslation keep>` also keeps the restaurant's street, postcode, city and
+  names (restaurant, locations, the imprint's legal name and owner) wherever they show.
 - **SEO optimization** happens in Website Studio, not in code: page tags (`page_meta_update`), the site's tags
   (`site_meta_update`) and the coupons page's texts (`seo_page_update`). Wrap videos, iframes and third-party widgets in
   `<ConsentGate category="embedded_media">`.

@@ -26,12 +26,12 @@ export default async function LocationsPage() {
   if (!companies?.length) notFound()
   return (
     <section data-slot="locations">
-      <h1>{project?.name}</h1>
+      <h1 translate="no">{project?.name}</h1>
       {companies.map((company) => {
         const address = fullAddress(company)
         return (
           <article key={company.uuid} data-slot="location" data-open={isOpenNow(company.opening_hours, company.timezone) || undefined}>
-            <h2>{company.name}</h2>
+            <h2 translate="no">{company.name}</h2>
             {/* The address stays as stored in every language (SV.QF1.3): never translated, by the DE/EN switch or the browser. */}
             <address translate="no">
               {address}
