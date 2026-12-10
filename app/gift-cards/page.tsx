@@ -49,7 +49,7 @@ export default async function GiftCardsPage() {
   const currency = menu?.currency ?? "EUR"
   return (
     <section data-slot="gift-cards">
-      <h1>{project?.name}</h1>
+      <h1 translate="no">{project?.name}</h1>
       <GiftCardPurchaseForm currency={currency} language={SITE_LANGUAGE} labels={labels.purchase} />
       <GiftCardBalanceForm language={SITE_LANGUAGE} labels={labels.balance} />
     </section>
