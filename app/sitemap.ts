@@ -4,7 +4,7 @@ import { SITE_LANGUAGE } from "@/lib/config"
 import { giftCardsOn, reservationsOn } from "@/lib/modules"
 import { getSiteUrl } from "@/lib/seo"
 import { sitemapPaths } from "@/lib/site-pages"
-import { getCompanies, getMenu, getPageMeta, getProject, getTagPages } from "@/lib/studio-api"
+import { getCompanies, getPageMeta, getProject, getTagPages } from "@/lib/studio-api"
 import { tagPath } from "@/lib/tag-pages"
 
 /**
@@ -18,9 +18,8 @@ import { tagPath } from "@/lib/tag-pages"
 export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [origin, project, menu, companies, entries, tagPages] = await Promise.all([getSiteUrl(), getProject(), getMenu(), getCompanies(), getPageMeta(), getTagPages(SITE_LANGUAGE, { fresh: true })])
+  const [origin, project, companies, entries, tagPages] = await Promise.all([getSiteUrl(), getProject(), getCompanies(), getPageMeta(), getTagPages(SITE_LANGUAGE, { fresh: true })])
   const paths = sitemapPaths(SITE_LANGUAGE, {
-    menu: Boolean(menu?.companies.some((company) => company.menus.some((group) => group.categories.length > 0))),
     locations: Boolean(companies?.length),
     reservations: reservationsOn(project),
     giftCards: giftCardsOn(project),

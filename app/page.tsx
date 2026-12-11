@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <>
       <section>
-        <h1>{project?.name}</h1>
+        <h1 translate="no">{project?.name}</h1>
         {project?.tagline ? <p>{project.tagline}</p> : null}
       </section>
       <SiteFaq />

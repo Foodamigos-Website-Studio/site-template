@@ -179,7 +179,7 @@ describe("click-through: keyword save → dish pages → home FAQ → sitemap (r
       for (const paragraph of page.data.paragraphs) expect(html).toContain(`<p>${paragraph}</p>`)
       expect(html).toContain('data-slot="menu-item"')
       expect(html).toContain('data-cta="order_online"')
-      expect(html).toContain('data-cta="full_menu"')
+      expect(html).not.toContain('data-cta="full_menu"')
       expect(html).toContain('data-cta="book_table"')
       expect(page.data.faq.length).toBeGreaterThanOrEqual(3)
       expectValidFaqPage(faqPages(html)[0], page.data.faq.length)
@@ -331,7 +331,7 @@ describe("TP.QF0.7: drafts, sitemap and the Order online link", () => {
     const html = await renderTagPage("pizza-salami")
     const orderOnline = html.match(/<a [^>]*data-cta="order_online"[^>]*>/)?.[0]
     expect(orderOnline).toBe('<a href="/menu" data-cta="order_online">')
-    expect(html).toContain('data-cta="full_menu"')
+    expect(html).not.toContain('data-cta="full_menu"')
   })
 
   it("DW7: a background prefetch of /menu sets no storefront_* cookie; opening /menu does, as before", () => {

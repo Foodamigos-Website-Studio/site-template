@@ -43,28 +43,18 @@ export function tagProducts(menu: Menu | null, productIds: readonly number[]): T
   return [...new Set(productIds)].flatMap((id) => byId.get(id) ?? [])
 }
 
-/** Whether the site shows its own menu page (/our-menu, /speisekarte): app/our-menu answers 404 without categories. */
-export function hasMenuPage(menu: Menu | null): boolean {
-  return Boolean(menu?.companies.some((company) => company.menus.some((group) => group.categories.length > 0)))
-}
-
-/** The site's menu link: its own menu page in the site's language, or none when the site has no menu page. */
-export function siteMenuHref(menu: Menu | null, language: string): string | null {
-  return hasMenuPage(menu) ? localizedPath("our-menu", language) : null
-}
-
-export type TagCtaKey = "order_online" | "full_menu" | "book_table"
+export type TagCtaKey = "order_online" | "book_table"
 export type TagCta = { key: TagCtaKey; label: string; href: string }
 
 export type TagPageLabels = { menuItems: string; faq: string } & Record<TagCtaKey, string>
 
 /** The dish page's texts in every language the template ships; written by hand for de and en. Unknown languages get en. */
 export const TAG_PAGE_LABELS: Record<string, TagPageLabels> = {
-  de: { menuItems: "Auf unserer Karte", faq: "Häufige Fragen", order_online: "Online bestellen", full_menu: "Ganze Speisekarte ansehen", book_table: "Tisch reservieren" },
-  en: { menuItems: "On our menu", faq: "Frequently asked questions", order_online: "Order online", full_menu: "View full menu", book_table: "Book a table" },
-  fr: { menuItems: "À notre carte", faq: "Questions fréquentes", order_online: "Commander en ligne", full_menu: "Voir toute la carte", book_table: "Réserver une table" },
-  es: { menuItems: "En nuestra carta", faq: "Preguntas frecuentes", order_online: "Pedir en línea", full_menu: "Ver la carta completa", book_table: "Reservar una mesa" },
-  it: { menuItems: "Nel nostro menù", faq: "Domande frequenti", order_online: "Ordina online", full_menu: "Vedi il menù completo", book_table: "Prenota un tavolo" },
+  de: { menuItems: "Auf unserer Karte", faq: "Häufige Fragen", order_online: "Online bestellen", book_table: "Tisch reservieren" },
+  en: { menuItems: "On our menu", faq: "Frequently asked questions", order_online: "Order online", book_table: "Book a table" },
+  fr: { menuItems: "À notre carte", faq: "Questions fréquentes", order_online: "Commander en ligne", book_table: "Réserver une table" },
+  es: { menuItems: "En nuestra carta", faq: "Preguntas frecuentes", order_online: "Pedir en línea", book_table: "Reservar una mesa" },
+  it: { menuItems: "Nel nostro menù", faq: "Domande frequenti", order_online: "Ordina online", book_table: "Prenota un tavolo" },
 }
 
 export function tagPageLabels(language: string): TagPageLabels {
@@ -72,15 +62,14 @@ export function tagPageLabels(language: string): TagPageLabels {
 }
 
 /**
- * The dish page's calls to action, only for what the site has: Order online (the shop under /menu) with the online shop
- * on, View full menu through the site's menu link, Book a table with reservations on. No link to a page that 404s.
+ * The dish page's calls to action, only for what the site has: Order online (the shop under /menu, where the menu opens:
+ * the site has no menu page of its own since ML.2) with the online shop on, Book a table with reservations on. No link
+ * to a page that 404s.
  */
-export function tagPageCtas(project: Project | null, menu: Menu | null, language: string): TagCta[] {
+export function tagPageCtas(project: Project | null, language: string): TagCta[] {
   const labels = tagPageLabels(language)
-  const menuHref = siteMenuHref(menu, language)
   const ctas: TagCta[] = []
   if (onlineShopOn(project)) ctas.push({ key: "order_online", label: labels.order_online, href: "/menu" })
-  if (menuHref) ctas.push({ key: "full_menu", label: labels.full_menu, href: menuHref })
   if (reservationsOn(project)) ctas.push({ key: "book_table", label: labels.book_table, href: localizedPath("reservations", language) })
   return ctas
 }

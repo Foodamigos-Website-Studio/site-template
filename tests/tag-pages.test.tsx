@@ -96,7 +96,7 @@ describe("dish page", () => {
   const products = tagProducts(menu, page.productIds)
 
   it("shows the h1, the paragraphs, the dish's menu items with photos, the CTAs and the FAQ with FAQPage JSON-LD", () => {
-    const html = render({ page, products, ctas: tagPageCtas(project(), menu, "de"), labels: tagPageLabels("de"), language: "de" })
+    const html = render({ page, products, ctas: tagPageCtas(project(), "de"), labels: tagPageLabels("de"), language: "de" })
     expect(html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1]).toBe("Poke Bowl bei Trattoria Bella")
     for (const paragraph of page.paragraphs) expect(html).toContain(paragraph)
     expect(html.match(/data-slot="menu-item"/g)).toHaveLength(3)
@@ -105,7 +105,7 @@ describe("dish page", () => {
     expect(html).toContain("16,90")
     expect(html.match(/<details>/g)).toHaveLength(3)
     expect(html).toContain('href="/menu"')
-    expect(html).toContain('href="/speisekarte"')
+    expect(html).not.toContain("/speisekarte")
     expect(html).toContain('href="/reservierungen"')
     const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])
     expect(jsonLd).toMatchObject({ "@context": "https://schema.org", "@type": "FAQPage" })
@@ -114,7 +114,7 @@ describe("dish page", () => {
   })
 
   it("with no menu items: h1, copy, FAQ and CTAs, and no empty item grid", () => {
-    const html = render({ page: { ...page, productIds: [] }, products: tagProducts(menu, []), ctas: tagPageCtas(project(), menu, "de"), labels: tagPageLabels("de"), language: "de" })
+    const html = render({ page: { ...page, productIds: [] }, products: tagProducts(menu, []), ctas: tagPageCtas(project(), "de"), labels: tagPageLabels("de"), language: "de" })
     expect(html).toContain("<h1")
     expect(html).toContain(page.paragraphs[0])
     expect(html).toContain("<details>")
@@ -138,18 +138,19 @@ describe("dish page", () => {
   })
 
   it("shows Order online only with the online shop on and Book a table only with reservations on", () => {
-    expect(tagPageCtas(project(), menu, "en").map((cta) => [cta.key, cta.href])).toEqual([["order_online", "/menu"], ["full_menu", "/our-menu"], ["book_table", "/reservations"]])
+    expect(tagPageCtas(project(), "en").map((cta) => [cta.key, cta.href])).toEqual([["order_online", "/menu"], ["book_table", "/reservations"]])
     modulesOn.list = []
-    expect(tagPageCtas(project(), menu, "en").map((cta) => cta.key)).toEqual(["full_menu"])
+    expect(tagPageCtas(project(), "en").map((cta) => cta.key)).toEqual([])
     modulesOn.list = ["online_shop", "reservations"]
-    expect(tagPageCtas(project({ has_online_shop: false, has_reservations: false }), menu, "en").map((cta) => cta.key)).toEqual(["full_menu"])
+    expect(tagPageCtas(project({ has_online_shop: false, has_reservations: false }), "en").map((cta) => cta.key)).toEqual([])
   })
 
-  it("links View full menu only when the site has its menu page", () => {
-    const empty: Menu = { currency: "EUR", companies: [{ company_uuid: "x", name: "x", currency: "EUR", menus: [] }] }
-    expect(tagPageCtas(project(), empty, "de").map((cta) => cta.key)).toEqual(["order_online", "book_table"])
-    const html = render({ page, products: [], ctas: tagPageCtas(project(), empty, "de"), labels: tagPageLabels("de"), language: "de" })
+  // ML.2: the site has no menu page of its own; the menu opens in the shop at /menu, which Order online links.
+  it("has no View full menu: never a link to a menu page of the site's own", () => {
+    expect(tagPageCtas(project(), "de").map((cta) => cta.key)).toEqual(["order_online", "book_table"])
+    const html = render({ page, products: [], ctas: tagPageCtas(project(), "de"), labels: tagPageLabels("de"), language: "de" })
     expect(html).not.toContain("/speisekarte")
+    expect(html).not.toContain('data-cta="full_menu"')
   })
 
   it("has every text in every language the template ships, de and en by hand", () => {
@@ -158,8 +159,8 @@ describe("dish page", () => {
       expect(Object.keys(labels).sort()).toEqual(keys)
       for (const text of Object.values(labels)) expect(text.trim()).not.toBe("")
     }
-    expect(tagPageLabels("de")).toMatchObject({ order_online: "Online bestellen", full_menu: "Ganze Speisekarte ansehen", book_table: "Tisch reservieren" })
-    expect(tagPageLabels("en")).toMatchObject({ order_online: "Order online", full_menu: "View full menu", book_table: "Book a table" })
+    expect(tagPageLabels("de")).toMatchObject({ order_online: "Online bestellen", book_table: "Tisch reservieren" })
+    expect(tagPageLabels("en")).toMatchObject({ order_online: "Order online", book_table: "Book a table" })
     expect(tagPageLabels("nl")).toBe(TAG_PAGE_LABELS.en)
   })
 
@@ -233,16 +234,16 @@ describe("/tags route", () => {
 })
 
 describe("sitemap with dish pages", () => {
-  const modules = { menu: true, locations: false, reservations: false, giftCards: false }
+  const modules = { locations: false, reservations: false, giftCards: false }
 
   it("lists every live dish page from GET /tag-pages", () => {
-    expect(sitemapPaths("de", modules, [], tagPagesFixture.data)).toEqual(["/", "/speisekarte", "/angebote", "/tags/poke-bowl"])
-    expect(sitemapPaths("en", modules, null, [{ slug: "pad-thai", keyword: "Pad Thai", updatedAt: null }, { slug: "poke-bowl", keyword: "Poke Bowl", updatedAt: null }])).toEqual(["/", "/our-menu", "/coupons", "/tags/pad-thai", "/tags/poke-bowl"])
+    expect(sitemapPaths("de", modules, [], tagPagesFixture.data)).toEqual(["/", "/angebote", "/tags/poke-bowl"])
+    expect(sitemapPaths("en", modules, null, [{ slug: "pad-thai", keyword: "Pad Thai", updatedAt: null }, { slug: "poke-bowl", keyword: "Poke Bowl", updatedAt: null }])).toEqual(["/", "/coupons", "/tags/pad-thai", "/tags/poke-bowl"])
   })
 
   it("lists no dish path without live pages or when the site API is down", () => {
-    expect(sitemapPaths("de", modules, null, tagPagesEmptyFixture.data)).toEqual(["/", "/speisekarte", "/angebote"])
-    expect(sitemapPaths("de", modules, null, null)).toEqual(["/", "/speisekarte", "/angebote"])
+    expect(sitemapPaths("de", modules, null, tagPagesEmptyFixture.data)).toEqual(["/", "/angebote"])
+    expect(sitemapPaths("de", modules, null, null)).toEqual(["/", "/angebote"])
   })
 })
 

@@ -143,7 +143,7 @@ describe("home FAQ section", () => {
   it("leaves the home page standing without the section when /faq fails", async () => {
     replaySiteApi({ status: 500, body: { message: "Server Error" } })
     const html = await renderPage(await Home())
-    expect(html).toContain("<h1>Trattoria Bella</h1>")
+    expect(html).toContain('<h1 translate="no">Trattoria Bella</h1>')
     expect(html).not.toContain('data-slot="faq"')
     expect(html).not.toContain("<h2>")
     expect(html).not.toMatch(/error/i)
@@ -152,7 +152,7 @@ describe("home FAQ section", () => {
   it("is on the home page with the recorded /faq", async () => {
     replaySiteApi({ status: 200, body: faqFixture })
     const html = await renderPage(await Home())
-    expect(html).toContain("<h1>Trattoria Bella</h1>")
+    expect(html).toContain('<h1 translate="no">Trattoria Bella</h1>')
     expect(html.match(/<details>/g)).toHaveLength(4)
     expect(html).toContain('<a href="/tags/poke-bowl">Poke Bowl</a>')
   })
