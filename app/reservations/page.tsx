@@ -20,7 +20,7 @@ export default async function ReservationsPage() {
   if (!reservationsOn(project) || !project?.reservation_url) notFound()
   return (
     <section data-slot="reservations">
-      <h1>{project.name}</h1>
+      <h1 translate="no">{project.name}</h1>
       <ReservationWidget url={project.reservation_url} title={project.name} loadingLabel="…" />
     </section>
   )

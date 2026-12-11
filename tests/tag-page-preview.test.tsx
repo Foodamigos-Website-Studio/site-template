@@ -82,7 +82,7 @@ describe("/tags/preview outside production (v0's sandbox, pnpm dev, preview depl
       for (const product of firstThree) expect(html).toContain(product.name)
       expect(html.match(/<img /g)).toHaveLength(3)
       expect(html).toContain('href="/menu"')
-      expect(html).toContain('href="/speisekarte"')
+      expect(html).not.toContain("/speisekarte")
       expect(html).toContain('href="/reservierungen"')
       expect(html).toContain('"@type":"FAQPage"')
       // Only /project and /menu: no site API page with that slug, no new call.
@@ -203,12 +203,12 @@ describe("fixture copy", () => {
 })
 
 describe("sitemap", () => {
-  const modules = { menu: true, locations: false, reservations: false, giftCards: false }
+  const modules = { locations: false, reservations: false, giftCards: false }
 
   it("never lists /tags/preview: not from GET /tag-pages, not from GET /page-meta", () => {
     const withPreview = [...tagPagesFixture.data, { slug: "preview", keyword: "Preview", updatedAt: null }]
     const entries = [{ path: "/tags/preview", title: "x", description: "x", keywords: [], og_title: null, og_description: null, noindex: false }]
-    expect(sitemapPaths("de", modules, entries, withPreview)).toEqual(["/", "/speisekarte", "/angebote", "/tags/poke-bowl"])
-    expect(sitemapPaths("en", modules, null, tagPagesFixture.data)).toEqual(["/", "/our-menu", "/coupons", "/tags/poke-bowl"])
+    expect(sitemapPaths("de", modules, entries, withPreview)).toEqual(["/", "/angebote", "/tags/poke-bowl"])
+    expect(sitemapPaths("en", modules, null, tagPagesFixture.data)).toEqual(["/", "/coupons", "/tags/poke-bowl"])
   })
 })

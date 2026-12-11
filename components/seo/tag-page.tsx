@@ -108,7 +108,7 @@ export async function TagPageRoute({ params }: TagPageProps) {
       <TagPageView
         page={page}
         products={tagProducts(menu, page.productIds)}
-        ctas={tagPageCtas(project, menu, SITE_LANGUAGE)}
+        ctas={tagPageCtas(project, SITE_LANGUAGE)}
         labels={tagPageLabels(SITE_LANGUAGE)}
         language={SITE_LANGUAGE}
       />
@@ -121,7 +121,7 @@ export async function TagPageRoute({ params }: TagPageProps) {
     <TagPageView
       page={page}
       products={tagProducts(menu, page.productIds)}
-      ctas={tagPageCtas(project, menu, SITE_LANGUAGE)}
+      ctas={tagPageCtas(project, SITE_LANGUAGE)}
       labels={tagPageLabels(SITE_LANGUAGE)}
       language={SITE_LANGUAGE}
     />
