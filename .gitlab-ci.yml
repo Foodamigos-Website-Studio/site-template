@@ -39,3 +39,14 @@ npm-audit:
     - corepack enable && pnpm audit --prod --audit-level critical
   rules:
     - if: $CI_COMMIT_BRANCH
+
+# All dependencies, dev tooling included (vite, vitest, bundlers, test runners). A
+# dev-server advisory such as CVE-2026-140097 never reaches production, so this one
+# warns and never blocks; npm-audit above keeps blocking the release on production deps.
+npm-audit:dev:
+  extends: npm-audit
+  rules:
+    - when: on_success
+      allow_failure: true
+  script:
+    - corepack enable && pnpm audit --audit-level critical
