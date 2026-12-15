@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { hasModule, ONLINE_SHOP_EMBED_DOMAIN, ONLINE_SHOP_EMBED_ORIGIN, SITE_LANGUAGE } from "@/lib/config"
 import { localizedRoute } from "@/lib/localized-routes"
-import { menuRoute } from "@/lib/menu-route"
+import { backgroundRequest, menuRoute } from "@/lib/menu-route"
 import { LANGUAGE_COOKIE, menuLanguage } from "@/lib/translation"
 import { getProject } from "@/lib/studio-api"
 
@@ -27,6 +27,7 @@ export async function proxy(request: NextRequest) {
       language: menuLanguage({ query: request.nextUrl.searchParams.get("lng"), cookie: request.cookies.get(LANGUAGE_COOKIE)?.value }, SITE_LANGUAGE),
       siteLanguage: SITE_LANGUAGE,
       googleMapsApiKey: project?.google_maps_api_key ?? null,
+      background: backgroundRequest(request.headers),
     })
     if (route.kind === "redirect") return NextResponse.redirect(route.url, 307)
     if (route.kind === "rewrite") {
