@@ -25,13 +25,30 @@ export default async function LocationsPage() {
   const [project, companies, legal] = await Promise.all([getProject(), getCompanies(), getLegal()])
   if (!companies?.length) notFound()
   return (
-    <section data-slot="locations">
-      <h1 translate="no">{project?.name}</h1>
+    <section data-slot="locations" className="mx-auto max-w-7xl px-5 py-12 md:px-9 md:py-20">
+      <h1 className="text-6xl font-extrabold sm:text-7xl lg:text-8xl">
+        Unsere <span className="text-primary">Standorte</span> in Berlin
+      </h1>
+      <p className="mt-6 max-w-3xl text-lg text-muted md:text-xl">
+        Handgezogene Nudeln von {project?.name}: Adresse, Öffnungszeiten und Route zu jedem Standort. Vegetarisch, vegan und scharf nach Wahl.
+      </p>
+      <div className="mt-12 grid gap-8 lg:grid-cols-2">
       {companies.map((company) => {
         const address = fullAddress(company)
+        const open = isOpenNow(company.opening_hours, company.timezone)
         return (
-          <article key={company.uuid} data-slot="location" data-open={isOpenNow(company.opening_hours, company.timezone) || undefined}>
-            <h2 translate="no">{company.name}</h2>
+          <article
+            key={company.uuid}
+            data-slot="location"
+            data-open={open || undefined}
+            className="flex flex-col gap-4 rounded-lg border-2 border-foreground p-6 md:p-8 [&_a]:font-semibold [&_dl>div]:flex [&_dl>div]:justify-between [&_dl>div]:border-b [&_dl>div]:border-line [&_dl>div]:py-2 [&_dt]:font-semibold"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 translate="no" className="text-3xl font-extrabold md:text-4xl">{company.name}</h2>
+              <span className={`rounded-lg px-3 py-1 text-sm font-bold ${open ? "bg-primary text-background" : "bg-soft text-muted"}`}>
+                {open ? "Jetzt geöffnet" : "Geschlossen"}
+              </span>
+            </div>
             {/* The address stays as stored in every language (SV.QF1.3): never translated, by the DE/EN switch or the browser. */}
             <address translate="no">
               {address}
@@ -57,8 +74,8 @@ export default async function LocationsPage() {
               ))}
             </dl>
             {address ? (
-              <a href={mapsUrl(address)} target="_blank" rel="noopener noreferrer" data-slot="route-link">
-                Google Maps
+              <a href={mapsUrl(address)} target="_blank" rel="noopener noreferrer" data-slot="route-link" className="text-primary underline-offset-4 hover:underline">
+                Route mit Google Maps
               </a>
             ) : null}
             <LocationMap
@@ -71,6 +88,7 @@ export default async function LocationsPage() {
           </article>
         )
       })}
+      </div>
     </section>
   )
 }

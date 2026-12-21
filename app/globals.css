@@ -1,4 +1,230 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* No design here on purpose: v0 sets the site's colours, fonts and spacing from the inspiration. */
+@theme {
+  --color-link: #e81d1d;
+  --color-accent: #e81d1d;
+  --color-primary: #e81d1d;
+  --color-background: #ffffff;
+  --color-text-primary: #000000;
+
+  --radius-lg: 15px;
+  --radius-xl: 15px;
+  --radius-2xl: 15px;
+}
+
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --color-foreground: var(--color-text-primary);
+  --color-muted: color-mix(in srgb, var(--color-text-primary) 62%, var(--color-background));
+  --color-line: color-mix(in srgb, var(--color-text-primary) 14%, var(--color-background));
+  --color-soft: color-mix(in srgb, var(--color-primary) 7%, var(--color-background));
+}
+
+:root {
+  --site-accent: var(--color-primary);
+  --legal-page-top: 3rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-background);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Cookie banner */
+[data-slot="consent-banner"] {
+  position: fixed;
+  inset: auto 12px 12px 12px;
+  z-index: 60;
+  max-width: 40rem;
+  margin-inline: auto;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  border: 2px solid var(--color-text-primary);
+  border-radius: 15px;
+  padding: 18px;
+  font-size: 0.9375rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
+[data-slot="consent-banner"] p {
+  margin-bottom: 12px;
+}
+[data-slot="consent-banner"] a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+[data-slot="consent-banner"] > div > div {
+  display: flex;
+  gap: 12px;
+}
+[data-slot="consent-banner"] button {
+  flex: 1;
+  cursor: pointer;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-background);
+  border-radius: 15px;
+  padding: 12px 18px;
+  font-weight: 700;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+[data-slot="consent-banner"] button:hover {
+  transform: translateY(-2px);
+}
+
+/* Template pages: locations, reservations, gift cards */
+.page-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding: 48px 20px 72px;
+}
+@media (min-width: 768px) {
+  .page-shell {
+    padding-inline: 36px;
+    padding-top: 72px;
+  }
+}
+
+[data-slot="gift-cards"] form,
+[data-slot="gift-cards"] > div {
+  margin-top: 24px;
+}
+[data-slot="gift-cards"] form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 32rem;
+  border: 2px solid var(--color-line);
+  border-radius: 15px;
+  padding: 24px;
+  background: var(--color-background);
+}
+[data-slot="gift-cards"] label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+[data-slot="gift-cards"] input,
+[data-slot="gift-cards"] select {
+  border: 2px solid var(--color-line);
+  border-radius: 15px;
+  padding: 12px 15px;
+  font: inherit;
+  background: var(--color-background);
+}
+[data-slot="gift-cards"] input:focus {
+  border-color: var(--color-primary);
+}
+[data-slot="gift-cards"] button {
+  cursor: pointer;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-background);
+  border-radius: 15px;
+  padding: 12px 24px;
+  font-weight: 700;
+  transition: transform 0.2s ease;
+}
+[data-slot="gift-cards"] button:hover {
+  transform: translateY(-2px);
+}
+
+[data-slot="reservations"] iframe {
+  width: 100%;
+  min-height: 720px;
+  border: 2px solid var(--color-line);
+  border-radius: 15px;
+}
+
+[data-slot="location-map"],
+[data-slot="locations"] [data-slot="location"] iframe {
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+[data-slot="legal-links"] ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  list-style: none;
+}
+[data-slot="legal-links"] a,
+[data-slot="legal-links"] button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+[data-slot="legal-links"] a:hover,
+[data-slot="legal-links"] button:hover {
+  color: var(--color-primary);
+}
+[data-slot="footer-legal"] [data-slot="legal-links"] a:hover,
+[data-slot="footer-legal"] [data-slot="legal-links"] button:hover {
+  color: var(--color-background);
+  text-decoration: underline;
+}

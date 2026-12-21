@@ -1,4 +1,5 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
+import { Bricolage_Grotesque, Outfit } from "next/font/google"
 import { cookies } from "next/headers"
 import type { ReactNode } from "react"
 
@@ -19,6 +20,11 @@ import { addressTexts, nameTexts } from "@/lib/translation"
 
 import "./globals.css"
 
+const headingFont = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading", weight: ["700", "800"], display: "swap" })
+const bodyFont = Outfit({ subsets: ["latin"], variable: "--font-body", display: "swap" })
+
+export const viewport: Viewport = { themeColor: "#e81d1d", width: "device-width", initialScale: 1 }
+
 export async function generateMetadata(): Promise<Metadata> {
   const [project, origin] = await Promise.all([getProject(), getSiteUrl()])
   return siteMetadata(project, origin)
@@ -31,8 +37,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const [cookieStore, legal, project, companies] = await Promise.all([cookies(), getLegal(), getProject(), getCompanies()])
   const consent = consentFromCookie(`${CONSENT_COOKIE}=${cookieStore.get(CONSENT_COOKIE)?.value ?? ""}`)
   return (
-    <html lang={SITE_LANGUAGE}>
-      <body>
+    <html lang={SITE_LANGUAGE} className={`${headingFont.variable} ${bodyFont.variable} bg-background`}>
+      <body className="font-sans">
         <PageLoader />
         <ConsentProvider initial={consent}>
           <PromoBar />

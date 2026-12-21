@@ -1,37 +1,68 @@
-// The site's header: design it like the inspiration (logo, navigation, the "Order online" link to /menu when the
-// online shop module is on). It keeps <LanguageSwitch /> (DE/EN, F-WT). A placeholder until v0 builds it; the menu item
-// ("Speisekarte") always links to /menu. The menu (the mobile menu too) keeps <SocialLinks />: an icon per set social
-// profile, nothing when none is set. The restaurant's name stays as stored in every language: translate="no" (SV.QF2.1).
+import Image from "next/image"
 import Link from "next/link"
 
 import { LanguageSwitch } from "@/components/site/language-switch"
+import { MobileMenu } from "@/components/site/mobile-menu"
 import { SocialLinks } from "@/components/site/social-links"
-
-import { SITE_LANGUAGE } from "@/lib/config"
-import { siteNavigation } from "@/lib/navigation"
+import { ButtonLink } from "@/components/ui/button-link"
+import { onlineShopOn } from "@/lib/modules"
+import { MAIN_NAV, ORDER_PATH, RESERVATIONS_PATH, reservationsAvailable } from "@/lib/site-links"
 import { getProject } from "@/lib/studio-api"
 
 export async function SiteHeader() {
   const project = await getProject()
-  const items = siteNavigation(SITE_LANGUAGE, project)
+  const shop = onlineShopOn(project)
+  const reserve = reservationsAvailable(project)
+  const nav = MAIN_NAV.filter((item) => shop || item.href !== ORDER_PATH)
+
   return (
-    <header>
-      <div>
-        <Link href="/" translate="no">
-          {project?.name}
+    <header className="sticky top-0 z-40 border-b border-line bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:h-20 md:px-9">
+        <Link href="/" translate="no" className="flex items-center gap-3 font-display text-xl font-extrabold tracking-tight">
+          {project?.logo_url ? (
+            <Image src={project.logo_url} alt="" width={44} height={44} unoptimized className="size-10 rounded-lg md:size-11" />
+          ) : null}
+          <span>{project?.name ?? "Wen Cheng"}</span>
         </Link>
-      </div>
-      {items.length > 0 ? (
-        <nav>
-          {items.map((item) => (
-            <a key={item.href} href={item.href}>
-              {item.label}
-            </a>
-          ))}
+
+        <nav aria-label="Hauptnavigation" className="hidden items-center gap-8 lg:flex">
+          {nav.map((item) =>
+            item.href === ORDER_PATH ? (
+              <a key={item.label} href={item.href} className="font-semibold transition-colors duration-200 hover:text-primary">
+                {item.label}
+              </a>
+            ) : (
+              <Link key={item.label} href={item.href} className="font-semibold transition-colors duration-200 hover:text-primary">
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
-      ) : null}
-      <SocialLinks socials={project?.socials} slot="menu-social-links" />
-      <LanguageSwitch />
+
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 lg:flex">
+            <SocialLinks socials={project?.socials} slot="menu-social-links" />
+            <LanguageSwitch />
+          </div>
+          {reserve ? (
+            <ButtonLink href={RESERVATIONS_PATH} variant="outline" size="sm" className="hidden md:inline-flex">
+              Tisch reservieren
+            </ButtonLink>
+          ) : null}
+          {shop ? (
+            <ButtonLink href={ORDER_PATH} size="sm">
+              Bestellen
+            </ButtonLink>
+          ) : null}
+          <MobileMenu
+            items={nav.map((item) => ({ label: item.label, href: item.href }))}
+            reserveHref={reserve ? RESERVATIONS_PATH : null}
+          >
+            <SocialLinks socials={project?.socials} slot="menu-social-links" />
+            <LanguageSwitch />
+          </MobileMenu>
+        </div>
+      </div>
     </header>
   )
 }

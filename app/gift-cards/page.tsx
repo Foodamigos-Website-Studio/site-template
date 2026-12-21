@@ -48,10 +48,18 @@ export default async function GiftCardsPage() {
   const labels = LABELS[SITE_LANGUAGE === "de" ? "de" : "en"]
   const currency = menu?.currency ?? "EUR"
   return (
-    <section data-slot="gift-cards">
-      <h1 translate="no">{project?.name}</h1>
-      <GiftCardPurchaseForm currency={currency} language={SITE_LANGUAGE} labels={labels.purchase} />
-      <GiftCardBalanceForm language={SITE_LANGUAGE} labels={labels.balance} />
+    <section data-slot="gift-cards" className="mx-auto max-w-4xl px-5 py-12 md:px-9 md:py-20">
+      <h1 className="text-6xl font-extrabold sm:text-7xl">
+        <span className="text-primary">Gutscheine</span> bei {project?.name}
+      </h1>
+      <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <div className="rounded-lg border-2 border-foreground p-6">
+          <GiftCardPurchaseForm currency={currency} language={SITE_LANGUAGE} labels={labels.purchase} />
+        </div>
+        <div className="rounded-lg border-2 border-line p-6">
+          <GiftCardBalanceForm language={SITE_LANGUAGE} labels={labels.balance} />
+        </div>
+      </div>
     </section>
   )
 }
