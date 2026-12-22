@@ -7,6 +7,7 @@ import { notFound } from "next/navigation"
 import { LocationMap } from "@/components/locations/location-map"
 import { SITE_LANGUAGE } from "@/lib/config"
 import { fullAddress, isOpenNow, mapsUrl, weekHours } from "@/lib/hours"
+import { hoursLabel } from "@/lib/hours-label"
 import { localizedPath } from "@/lib/localized-routes"
 import { pageMetadata } from "@/lib/seo"
 import { getCompanies, getLegal, getProject } from "@/lib/studio-api"
@@ -69,7 +70,7 @@ export default async function LocationsPage() {
               {weekHours(company.opening_hours, SITE_LANGUAGE).map((day) => (
                 <div key={day.day}>
                   <dt>{day.name}</dt>
-                  <dd>{day.ranges.length ? day.ranges.join(", ") : "–"}</dd>
+                  <dd>{day.ranges.length ? hoursLabel(day.ranges) : "–"}</dd>
                 </div>
               ))}
             </dl>
@@ -78,7 +79,8 @@ export default async function LocationsPage() {
                 Route mit Google Maps
               </a>
             ) : null}
-            <div className="overflow-hidden rounded-lg bg-soft p-4 [&_button]:font-semibold [&_button]:text-primary [&_button]:underline">
+            <div className="flex min-h-60 flex-col items-center justify-center gap-3 overflow-hidden rounded-lg bg-soft p-6 text-center [&:has(iframe)]:p-0 [&:has(iframe)>p]:hidden [&_button]:font-semibold [&_button]:text-primary [&_button]:underline [&_iframe]:h-60 [&_iframe]:w-full">
+              <p className="text-muted">Die Karte wird nach deiner Zustimmung zu Cookies geladen.</p>
               <LocationMap
                 apiKey={project?.google_maps_api_key}
                 address={address}

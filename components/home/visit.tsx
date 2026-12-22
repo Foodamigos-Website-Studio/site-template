@@ -1,6 +1,7 @@
 import { ButtonLink } from "@/components/ui/button-link"
 import { Reveal } from "@/components/ui/reveal"
 import { fullAddress, localTime, mapsUrl, weekHours } from "@/lib/hours"
+import { hoursLabel } from "@/lib/hours-label"
 import { LOCATIONS_PATH, ORDER_PATH } from "@/lib/site-links"
 import { getCompanies } from "@/lib/studio-api"
 
@@ -29,7 +30,7 @@ export async function Visit({ shop }: { shop: boolean }) {
                   <p translate="no">{address}</p>
                   {today ? (
                     <p className="font-semibold">
-                      Heute ({today.name}): {today.ranges.length > 0 ? `${today.ranges.join(", ")} Uhr` : "geschlossen"}
+                      Heute ({today.name}): {hoursLabel(today.ranges, true)}
                     </p>
                   ) : null}
                   <a href={mapsUrl(address)} target="_blank" rel="noopener noreferrer" className="mt-auto font-bold text-primary underline-offset-4 hover:underline">
