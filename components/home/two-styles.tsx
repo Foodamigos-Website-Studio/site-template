@@ -9,7 +9,7 @@ const STYLES = [
   {
     label: "Biang Biang Style",
     text: "Intensiver und herzhafter: breite Nudeln, Knoblauch, Chili und unsere Wencheng-Soße.",
-    image: MEDIA.hero,
+    image: MEDIA.ingredients,
     tone: "bg-primary text-background",
   },
   {
@@ -25,7 +25,7 @@ export function TwoStyles({ shop }: { shop: boolean }) {
     <section className="bg-soft py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-9">
         <Reveal>
-          <h2 className="max-w-4xl text-5xl font-extrabold sm:text-6xl lg:text-7xl">Eine Nudel, zwei Styles</h2>
+          <h2 className="max-w-4xl text-4xl font-extrabold break-words sm:text-6xl lg:text-7xl">Eine Nudel, zwei Styles</h2>
           <p className="mt-6 max-w-3xl text-lg text-muted md:text-xl">
             Biang-Biang-Nudeln stammen aus Shanxi: ein Teigband, von Hand gezogen, bis es breit, zäh und herrlich saftig ist. In unserer Show-Küche
             siehst du, wie jede Portion frisch entsteht. Danach wählst du deinen Style und deine Schärfe.
@@ -47,7 +47,7 @@ export function TwoStyles({ shop }: { shop: boolean }) {
                   />
                 </div>
                 <div className="p-6 md:p-8">
-                  <h3 className="text-3xl font-extrabold uppercase md:text-4xl">{style.label}</h3>
+                  <h3 className="text-2xl font-extrabold uppercase sm:text-3xl md:text-4xl">{style.label}</h3>
                   <p className="mt-3 text-lg opacity-90">{style.text}</p>
                 </div>
               </article>

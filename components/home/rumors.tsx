@@ -27,13 +27,13 @@ export async function Rumors() {
     <section className="bg-soft py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-9">
         <Reveal>
-          <h2 className="text-5xl font-extrabold sm:text-6xl lg:text-7xl">Die Gerüchteküche!</h2>
+          <h2 className="text-4xl font-extrabold break-words sm:text-6xl lg:text-7xl">Die Gerüchteküche!</h2>
           <p className="mt-6 max-w-3xl text-lg text-muted md:text-xl">
             Danke an alle Gäste und Fans, die unsere Nudeln lieben, weitererzählen und jede Woche wiederkommen. Ihr seid der Grund, warum wir jeden Tag
             Teig ziehen.
           </p>
           {average ? (
-            <p className="mt-6 inline-flex items-center gap-3 rounded-lg bg-background px-4 py-2 font-bold">
+            <p className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-lg bg-background px-4 py-2 font-bold">
               <span className="text-2xl text-primary">{average.toLocaleString("de-DE", { maximumFractionDigits: 1 })}</span>
               <Stars rating={average} />
               <span className="text-sm font-semibold text-muted">{total.toLocaleString("de-DE")} Google-Bewertungen</span>

@@ -29,7 +29,7 @@ export async function Highlights() {
     <section className="mx-auto max-w-7xl px-5 py-16 md:px-9 md:py-24">
       <Reveal>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h2 className="text-5xl font-extrabold sm:text-6xl">Unsere Lieblinge</h2>
+          <h2 className="text-4xl font-extrabold sm:text-6xl">Unsere Lieblinge</h2>
           <a href={ORDER_PATH} className="font-bold text-primary underline-offset-4 hover:underline">
             Alle Gerichte ansehen
           </a>

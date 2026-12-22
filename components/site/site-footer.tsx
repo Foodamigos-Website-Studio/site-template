@@ -27,7 +27,7 @@ export async function SiteFooter() {
               <SocialLinks socials={project?.socials} slot="footer-social-links" />
             </div>
           </div>
-          <nav aria-label="Fußzeile" className="grid grid-cols-2 gap-x-12 gap-y-3">
+          <nav aria-label="Fußzeile" className="flex flex-wrap gap-x-8 gap-y-3 md:flex-col md:gap-y-3">
             {shop ? (
               <a href={ORDER_PATH} className={linkClass}>
                 Menü

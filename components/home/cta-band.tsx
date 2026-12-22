@@ -7,7 +7,7 @@ export function CtaBand({ shop, reserve, heading = "Hunger auf handgezogene Nude
   return (
     <section className="bg-primary text-background">
       <Reveal className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-16 md:px-9 md:py-24 lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="max-w-3xl text-5xl font-extrabold sm:text-6xl lg:text-7xl">{heading}</h2>
+        <h2 className="max-w-3xl text-4xl font-extrabold break-words sm:text-6xl lg:text-7xl">{heading}</h2>
         <div className="flex flex-wrap gap-3">
           {reserve ? (
             <ButtonLink href={RESERVATIONS_PATH} variant="inverted" size="lg">
