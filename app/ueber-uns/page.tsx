@@ -35,16 +35,13 @@ export default async function AboutPage() {
             Nudeln, Teig und <span className="text-primary">viel Herz</span>
           </h1>
         </Reveal>
-        <div className="mt-12 grid items-center gap-10 lg:grid-cols-2">
+        <div className="mt-12 grid items-start gap-10 lg:grid-cols-2">
           <Reveal>
             <div className="space-y-5 text-lg text-muted md:text-xl">
               <p>
                 2021 eröffneten Rui, Peng und ihr Partner Valentin Wen Cheng in Berlin. Ihre Idee: handgezogene Biang-Biang-Nudeln, wie sie in Shanxi
-                gegessen werden, in einer lässigen, lebendigen Nudelbar mit offener Küche.
-              </p>
-              <p>
-                {project?.about ??
-                  "Heute gibt es Wen Cheng an mehreren Standorten, unter anderem an der Schönhauser Allee und in der Simon-Dach-Straße. Ob vor Ort, zum Mitnehmen oder geliefert: Du wählst deinen Style und deine Schärfe."}
+                gegessen werden, in einer lässigen, lebendigen Nudelbar mit offener Küche. Dazu gibt es Bao Buns und Sichuan-Klassiker, auch vegetarisch und
+                vegan und immer mit der Schärfe, die du magst. Ob vor Ort, zum Mitnehmen oder geliefert.
               </p>
             </div>
           </Reveal>
