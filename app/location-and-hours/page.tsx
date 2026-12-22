@@ -26,7 +26,7 @@ export default async function LocationsPage() {
   if (!companies?.length) notFound()
   return (
     <section data-slot="locations" className="mx-auto max-w-7xl px-5 py-12 md:px-9 md:py-20">
-      <h1 className="text-6xl font-extrabold sm:text-7xl lg:text-8xl">
+      <h1 className="text-5xl font-extrabold sm:text-6xl lg:text-7xl">
         Unsere <span className="text-primary">Standorte</span> in Berlin
       </h1>
       <p className="mt-6 max-w-3xl text-lg text-muted md:text-xl">
@@ -78,13 +78,15 @@ export default async function LocationsPage() {
                 Route mit Google Maps
               </a>
             ) : null}
-            <LocationMap
-              apiKey={project?.google_maps_api_key}
-              address={address}
-              language={SITE_LANGUAGE}
-              title={company.name}
-              consentLabel={legal?.consent_banner.settings ?? ""}
-            />
+            <div className="overflow-hidden rounded-lg bg-soft p-4 [&_button]:font-semibold [&_button]:text-primary [&_button]:underline">
+              <LocationMap
+                apiKey={project?.google_maps_api_key}
+                address={address}
+                language={SITE_LANGUAGE}
+                title={company.name}
+                consentLabel={legal?.consent_banner.settings ?? ""}
+              />
+            </div>
           </article>
         )
       })}
