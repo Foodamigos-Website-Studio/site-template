@@ -47,7 +47,7 @@ export default async function AboutPage() {
           </Reveal>
           <Reveal delay={150}>
             <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
-              <Image src={MEDIA.dough.src} alt={MEDIA.dough.alt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+              <Image src={MEDIA.noodlePull.src} alt={MEDIA.noodlePull.alt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-[center_35%]" />
             </div>
           </Reveal>
         </div>
@@ -76,7 +76,7 @@ export default async function AboutPage() {
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 md:px-9 md:py-24 lg:grid-cols-2">
         <Reveal>
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
-            <Image src={MEDIA.bao.src} alt={MEDIA.bao.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+            <Image src={MEDIA.baoTable.src} alt={MEDIA.baoTable.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-[center_65%]" />
           </div>
         </Reveal>
         <Reveal delay={150}>
