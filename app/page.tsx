@@ -33,7 +33,7 @@ export default async function Home() {
       <Highlights />
       <Visit shop={shop} />
       <Rumors />
-      <div className="mx-auto max-w-4xl px-5 py-16 md:px-9">
+      <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
         <SiteFaq />
       </div>
       <CtaBand shop={shop} reserve={reserve} />

@@ -12,7 +12,7 @@ export function Hero({ shop, reserve }: { shop: boolean; reserve: boolean }) {
         <p className="mb-5 inline-block rounded-lg bg-primary px-3 py-1.5 text-sm font-bold tracking-[0.18em] text-background uppercase">
           Hand-Pulled Noodles
         </p>
-        <h1 className="text-6xl font-extrabold text-balance sm:text-7xl lg:text-8xl">
+        <h1 className="text-5xl font-extrabold text-balance sm:text-6xl lg:text-7xl">
           Wen Cheng: <span className="text-primary">Handgezogene Nudeln</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg text-muted md:text-xl">

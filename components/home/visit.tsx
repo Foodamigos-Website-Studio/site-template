@@ -9,7 +9,7 @@ export async function Visit({ shop }: { shop: boolean }) {
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 md:px-9 md:py-24">
       <Reveal>
-        <h2 className="max-w-4xl text-5xl font-extrabold sm:text-6xl lg:text-7xl">Möchtest du vorbeikommen?</h2>
+        <h2 className="max-w-4xl text-4xl font-extrabold break-words sm:text-6xl lg:text-7xl">Möchtest du vorbeikommen?</h2>
         <p className="mt-6 max-w-3xl text-lg text-muted md:text-xl">
           Komm in unsere Nudelbar mit offener Küche, setz dich an den Gehweg oder auf die Terrasse und genieß die Big-City-Vibes. Lieber zu Hause? Dann
           bestell online zum Mitnehmen oder lass dir die Nudeln liefern.
@@ -23,7 +23,7 @@ export async function Visit({ shop }: { shop: boolean }) {
             <li key={company.uuid}>
               <Reveal delay={index * 120} className="h-full">
                 <article className="flex h-full flex-col gap-3 rounded-lg border-2 border-foreground p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary md:p-8">
-                  <h3 translate="no" className="text-3xl font-extrabold">
+                  <h3 translate="no" className="text-2xl font-extrabold sm:text-3xl">
                     {company.name}
                   </h3>
                   <p translate="no">{address}</p>

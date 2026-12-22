@@ -40,17 +40,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
 
-a {
-  color: inherit;
+  a {
+    color: inherit;
+  }
 }
 
 :focus-visible {
