@@ -32,8 +32,8 @@ export function Hero({ shop, reserve }: { shop: boolean; reserve: boolean }) {
         </div>
       </Reveal>
       <Reveal delay={150}>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-lg lg:aspect-[5/4]">
-          <Image src={MEDIA.hero.src} alt={MEDIA.hero.alt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-lg lg:aspect-[4/5]">
+          <Image src={MEDIA.spread.src} alt={MEDIA.spread.alt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
         </div>
       </Reveal>
     </section>

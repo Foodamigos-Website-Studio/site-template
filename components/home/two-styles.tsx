@@ -9,13 +9,13 @@ const STYLES = [
   {
     label: "Biang Biang Style",
     text: "Intensiver und herzhafter: breite Nudeln, Knoblauch, Chili und unsere Wencheng-Soße.",
-    image: MEDIA.ingredients,
+    image: MEDIA.bowlBiang,
     tone: "bg-primary text-background border-primary",
   },
   {
     label: "Wen Cheng Style",
     text: "Mild, süßer und weniger ölig: mit Tomaten-Knoblauch-Soße, Pickles und Koriander.",
-    image: MEDIA.texture,
+    image: MEDIA.bowlMild,
     tone: "bg-secondary text-background border-secondary",
   },
 ]
@@ -37,13 +37,13 @@ export function TwoStyles({ shop }: { shop: boolean }) {
               <article
                 className={`group flex h-full flex-col overflow-hidden rounded-lg border-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)] ${style.tone}`}
               >
-                <div className="relative aspect-[16/10] overflow-hidden">
+                <div className="relative aspect-[4/3] overflow-hidden bg-white">
                   <Image
                     src={style.image.src}
                     alt={style.image.alt}
                     fill
                     sizes="(min-width: 768px) 560px, 100vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <div className="p-6 md:p-8">
