@@ -1,6 +1,7 @@
 // Keep <SiteFaq />: the FAQ Max writes, with "What are you known for?" linking the dish pages.
 import type { Metadata } from "next"
 
+import { Dishes } from "@/components/home/dishes"
 import { Hero } from "@/components/home/hero"
 import { Rumors } from "@/components/home/rumors"
 import { TwoStyles } from "@/components/home/two-styles"
@@ -30,6 +31,7 @@ export default async function Home() {
     <>
       <Hero shop={shop} reserve={reserve} />
       <TwoStyles shop={shop} />
+      <Dishes />
       <Visit shop={shop} />
       <Rumors />
       <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
