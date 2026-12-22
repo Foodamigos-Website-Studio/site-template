@@ -23,6 +23,7 @@ ship as bare markup; restyle them to the site's design.
 | Table reservations: the reservation service's widget (`/reservierungen` · `/reservations`), when the module is on | `app/reservations`, `components/reservations` |
 | Gift cards: purchase into the shop's checkout and balance check, as Server Actions (`/gutscheine` · `/gift-cards`), when the module is on | `app/gift-cards`, `hooks/use-gift-card-*`, `lib/gift-cards.ts` |
 | The online shop under `/menu` (when the module is on): the menu ("Speisekarte") opens there, the site has no menu page of its own; every shop link is `/menu/<shop path>` | `proxy.ts`, `lib/menu-route.ts`, `lib/navigation.ts` |
+| Apple Pay's domain-association file: without it Apple Pay fails under `/menu` on the restaurant's domain | `app/.well-known/apple-developer-merchantid-domain-association/route.ts` |
 | Paths in the site's language: the pages above live in English folders and show under the language's path | `lib/localized-routes.ts`, `proxy.ts` |
 | The template version: `package.json`'s `"version"` (x.y.z), exported as `SITE_TEMPLATE_VERSION`; a build reads it from `package.json` at the template commit it builds from and Website Studio records it. **Rule:** an MR that adds something a backend capability needs bumps the minor version, and `SEO_PAGES_MIN_TEMPLATE_VERSION` (Website Studio backend) names the first version that has it. 0.2.0 is the first with the dish pages and the home FAQ | `package.json`, `lib/template-version.ts` |
 | The site API client | `lib/studio-api.ts`, `lib/config.ts` |
@@ -38,7 +39,7 @@ this template holds their current working implementation. Logic lives in `lib/` 
 unstyled default markup: replace any page's markup freely, keep its data, hooks and actions.
 
 - **Keep** the files above working: restyle them freely, never remove a legal page, the language switch (never build another one), the social links (`<SocialLinks />`), the banner, its two equally
-  prominent buttons, the footer's `<LegalLinks />`, the promo bar (`<PromoBar />`, its `/menu` link, close button and dismissal), the consent gate around embeds, or `proxy.ts`.
+  prominent buttons, the footer's `<LegalLinks />`, the promo bar (`<PromoBar />`, its `/menu` link, close button and dismissal), the consent gate around embeds, `app/.well-known`, or `proxy.ts`.
 - **Design** the header, footer, home page and the site's own pages like the inspiration.
 - **Name every new page's path in the site's language** (SEO): on a German site `app/kontakt`, `app/ueber-uns`,
   never `app/contact`. Max registers it in Website Studio (`page_meta_update`), which puts it in the sitemap and the
