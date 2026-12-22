@@ -43,7 +43,7 @@ export async function Visit({ shop }: { shop: boolean }) {
       </ul>
       <Reveal className="mt-10 flex flex-wrap gap-3">
         <ButtonLink href={LOCATIONS_PATH} size="lg">
-          Finde einen Store
+          Alle Standorte
         </ButtonLink>
         {shop ? (
           <ButtonLink href={ORDER_PATH} variant="outline" size="lg">

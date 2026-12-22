@@ -10,7 +10,7 @@ export function Hero({ shop, reserve }: { shop: boolean; reserve: boolean }) {
     <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 md:px-9 md:py-20 lg:grid-cols-2 lg:gap-14">
       <Reveal>
         <p className="mb-5 inline-block rounded-lg bg-primary px-3 py-1.5 text-sm font-bold tracking-[0.18em] text-background uppercase">
-          Hand-Pulled Noodles
+          Handgezogene Nudeln
         </p>
         <h1 className="text-5xl font-extrabold text-balance sm:text-6xl lg:text-7xl">
           Wen Cheng: <span className="text-primary">Handgezogene Nudeln</span>
