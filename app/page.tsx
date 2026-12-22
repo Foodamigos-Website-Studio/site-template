@@ -5,6 +5,7 @@ import { AppPromo } from "@/components/home/app-promo"
 import { Dishes } from "@/components/home/dishes"
 import { FollowUs } from "@/components/home/follow-us"
 import { Hero } from "@/components/home/hero"
+import { MarqueeBanner } from "@/components/home/marquee-banner"
 import { Rumors } from "@/components/home/rumors"
 import { TwoStyles } from "@/components/home/two-styles"
 import { Visit } from "@/components/home/visit"
@@ -32,9 +33,11 @@ export default async function Home() {
   return (
     <>
       <Hero shop={shop} reserve={reserve} />
+      <MarqueeBanner />
       <TwoStyles shop={shop} />
       <Dishes />
       <Visit shop={shop} />
+      <MarqueeBanner />
       <Rumors />
       <AppPromo shop={shop} logoUrl={project?.logo_url} name={project?.name ?? "Wen Cheng"} />
       <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
