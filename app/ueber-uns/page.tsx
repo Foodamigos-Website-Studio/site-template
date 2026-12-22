@@ -35,7 +35,7 @@ export default async function AboutPage() {
             Nudeln, Teig und <span className="text-primary">viel Herz</span>
           </h1>
         </Reveal>
-        <div className="mt-12 grid items-start gap-10 lg:grid-cols-2">
+        <div className="mt-12 grid items-center gap-10 lg:grid-cols-2">
           <Reveal>
             <div className="space-y-5 text-lg text-muted md:text-xl">
               <p>
@@ -49,7 +49,7 @@ export default async function AboutPage() {
             </div>
           </Reveal>
           <Reveal delay={150}>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-lg">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
               <Image src={MEDIA.dough.src} alt={MEDIA.dough.alt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
             </div>
           </Reveal>
@@ -79,7 +79,7 @@ export default async function AboutPage() {
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 md:px-9 md:py-24 lg:grid-cols-2">
         <Reveal>
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
-            <Image src={MEDIA.ingredients.src} alt={MEDIA.ingredients.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
+            <Image src={MEDIA.bao.src} alt={MEDIA.bao.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
           </div>
         </Reveal>
         <Reveal delay={150}>
@@ -87,7 +87,7 @@ export default async function AboutPage() {
           <h2 className="text-4xl font-extrabold sm:text-6xl">Bester Kiez-Restaurant Berlins</h2>
           <p className="mt-6 text-lg text-muted md:text-xl">
             2022 zeichneten uns die Berliner Meisterköche als „Bester Kiez-Restaurant Berlins“ aus. Wir freuen uns darüber, vor allem aber über jeden Gast,
-            der wiederkommt: Chili, Sichuan-Pfeffer, Knoblauch und Frühlingszwiebeln, mehr braucht gutes Essen oft nicht.
+            der wiederkommt: Biang-Biang-Nudeln, Bao Buns und Schärfe nach Wahl, mehr braucht gutes Essen oft nicht.
           </p>
         </Reveal>
       </section>
