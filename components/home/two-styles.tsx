@@ -10,13 +10,13 @@ const STYLES = [
     label: "Biang Biang Style",
     text: "Intensiver und herzhafter: breite Nudeln, Knoblauch, Chili und unsere Wencheng-Soße.",
     image: MEDIA.ingredients,
-    tone: "bg-primary text-background",
+    tone: "bg-primary text-background border-primary",
   },
   {
     label: "Wen Cheng Style",
     text: "Mild, süßer und weniger ölig: mit Tomaten-Knoblauch-Soße, Pickles und Koriander.",
     image: MEDIA.texture,
-    tone: "bg-soft text-foreground",
+    tone: "bg-secondary text-background border-secondary",
   },
 ]
 
@@ -35,7 +35,7 @@ export function TwoStyles({ shop }: { shop: boolean }) {
           {STYLES.map((style, index) => (
             <Reveal key={style.label} delay={index * 120}>
               <article
-                className={`group flex h-full flex-col overflow-hidden rounded-lg border-2 border-primary transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)] ${style.tone}`}
+                className={`group flex h-full flex-col overflow-hidden rounded-lg border-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)] ${style.tone}`}
               >
                 <div className="relative aspect-[16/10] overflow-hidden">
                   <Image

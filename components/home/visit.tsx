@@ -23,8 +23,8 @@ export async function Visit({ shop }: { shop: boolean }) {
           return (
             <li key={company.uuid}>
               <Reveal delay={index * 120} className="h-full">
-                <article className="flex h-full flex-col gap-3 rounded-lg border-2 border-foreground p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary md:p-8">
-                  <h3 translate="no" className="text-2xl font-extrabold sm:text-3xl">
+                <article className="flex h-full flex-col gap-3 rounded-lg border-2 border-secondary p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary md:p-8">
+                  <h3 translate="no" className="text-2xl font-extrabold text-secondary sm:text-3xl">
                     {company.name}
                   </h3>
                   <p translate="no">{address}</p>
