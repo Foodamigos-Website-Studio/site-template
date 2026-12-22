@@ -16,7 +16,7 @@ export async function Rumors() {
   const companies = (await getCompanies()) ?? []
   const reviews = companies
     .flatMap((c) => c.google_place?.reviews ?? [])
-    .filter((r) => r.rating >= 4 && r.text.trim().length > 0)
+    .filter((r) => r.rating >= 4 && r.text.trim().length > 0 && r.text.trim().length <= 320)
     .sort((a, b) => b.published_at.localeCompare(a.published_at))
     .slice(0, 3)
   const places = companies.map((c) => c.google_place).filter((p) => p?.rating != null)
@@ -47,7 +47,7 @@ export async function Rumors() {
                 <Reveal delay={index * 120} className="h-full">
                   <figure className="flex h-full flex-col gap-4 rounded-lg border-2 border-line bg-background p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary">
                     <Stars rating={review.rating} />
-                    <blockquote className="line-clamp-8 text-base">{review.text}</blockquote>
+                    <blockquote className="text-base">{review.text}</blockquote>
                     <figcaption className="mt-auto text-sm font-semibold">
                       {review.author_name}
                       <span className="font-normal text-muted"> · {dateFormat.format(new Date(review.published_at))}</span>
