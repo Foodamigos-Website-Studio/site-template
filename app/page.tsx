@@ -1,6 +1,7 @@
 // Keep <SiteFaq />: the FAQ Max writes, with "What are you known for?" linking the dish pages.
 import type { Metadata } from "next"
 
+import { AppPromo } from "@/components/home/app-promo"
 import { Dishes } from "@/components/home/dishes"
 import { Hero } from "@/components/home/hero"
 import { Rumors } from "@/components/home/rumors"
@@ -34,6 +35,7 @@ export default async function Home() {
       <Dishes />
       <Visit shop={shop} />
       <Rumors />
+      <AppPromo shop={shop} logoUrl={project?.logo_url} name={project?.name ?? "Wen Cheng"} />
       <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
         <SiteFaq />
       </div>
