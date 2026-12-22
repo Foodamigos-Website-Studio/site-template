@@ -5,6 +5,7 @@
   --color-link: #e81d1d;
   --color-accent: #e81d1d;
   --color-primary: #e81d1d;
+  --color-secondary: #003ca6;
   --color-background: #ffffff;
   --color-text-primary: #000000;
 
@@ -20,6 +21,7 @@
   --color-muted: color-mix(in srgb, var(--color-text-primary) 62%, var(--color-background));
   --color-line: color-mix(in srgb, var(--color-text-primary) 14%, var(--color-background));
   --color-soft: color-mix(in srgb, var(--color-primary) 7%, var(--color-background));
+  --color-soft-blue: color-mix(in srgb, var(--color-secondary) 8%, var(--color-background));
 }
 
 :root {
@@ -56,13 +58,13 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-secondary);
   outline-offset: 3px;
   border-radius: 6px;
 }
 
 ::selection {
-  background: var(--color-primary);
+  background: var(--color-secondary);
   color: var(--color-background);
 }
 
@@ -99,7 +101,7 @@ body {
   margin-inline: auto;
   background: var(--color-background);
   color: var(--color-text-primary);
-  border: 2px solid var(--color-text-primary);
+  border: 2px solid var(--color-secondary);
   border-radius: 15px;
   padding: 18px;
   font-size: 0.9375rem;
@@ -176,7 +178,7 @@ body {
   background: var(--color-background);
 }
 [data-slot="gift-cards"] input:focus {
-  border-color: var(--color-primary);
+  border-color: var(--color-secondary);
 }
 [data-slot="gift-cards"] button {
   cursor: pointer;

@@ -6,8 +6,8 @@ type Size = "md" | "lg" | "sm"
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-primary text-background border-primary hover:shadow-[0_10px_24px_-8px_var(--color-primary)]",
-  outline: "bg-transparent text-primary border-primary hover:bg-primary hover:text-background",
-  dark: "bg-foreground text-background border-foreground hover:shadow-[0_10px_24px_-10px_var(--color-text-primary)]",
+  outline: "bg-transparent text-secondary border-secondary hover:bg-secondary hover:text-background",
+  dark: "bg-secondary text-background border-secondary hover:shadow-[0_10px_24px_-8px_var(--color-secondary)]",
   inverted: "bg-background text-primary border-background hover:shadow-[0_10px_24px_-8px_rgb(0_0_0/0.45)]",
   "ghost-inverted": "bg-transparent text-background border-background hover:bg-background hover:text-primary",
 }
