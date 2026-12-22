@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { AppPromo } from "@/components/home/app-promo"
 import { Dishes } from "@/components/home/dishes"
+import { FollowUs } from "@/components/home/follow-us"
 import { Hero } from "@/components/home/hero"
 import { Rumors } from "@/components/home/rumors"
 import { TwoStyles } from "@/components/home/two-styles"
@@ -50,6 +51,7 @@ export default async function Home() {
           </ButtonLink>
         </Reveal>
       </section>
+      <FollowUs socials={project?.socials} />
     </>
   )
 }
