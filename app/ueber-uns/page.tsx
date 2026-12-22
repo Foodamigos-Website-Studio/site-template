@@ -31,11 +31,11 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-9 md:py-20">
         <Reveal>
           <p className="mb-5 inline-block rounded-lg bg-primary px-3 py-1.5 text-sm font-bold tracking-[0.18em] text-background uppercase">Über uns</p>
-          <h1 className="max-w-5xl text-6xl font-extrabold sm:text-7xl lg:text-8xl">
+          <h1 className="max-w-5xl text-5xl font-extrabold sm:text-6xl lg:text-7xl">
             Nudeln, Teig und <span className="text-primary">viel Herz</span>
           </h1>
         </Reveal>
-        <div className="mt-12 grid items-center gap-10 lg:grid-cols-2">
+        <div className="mt-12 grid items-start gap-10 lg:grid-cols-2">
           <Reveal>
             <div className="space-y-5 text-lg text-muted md:text-xl">
               <p>
@@ -59,14 +59,14 @@ export default async function AboutPage() {
       <section className="bg-soft py-16 md:py-24">
         <div className="mx-auto max-w-7xl px-5 md:px-9">
           <Reveal>
-            <h2 className="text-5xl font-extrabold sm:text-6xl">Wofür wir stehen</h2>
+            <h2 className="text-4xl font-extrabold sm:text-6xl">Wofür wir stehen</h2>
           </Reveal>
           <ul className="mt-10 grid gap-5 md:grid-cols-3">
             {VALUES.map((value, index) => (
               <li key={value.title}>
                 <Reveal delay={index * 120} className="h-full">
                   <article className="h-full rounded-lg border-2 border-foreground bg-background p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary md:p-8">
-                    <h3 className="text-3xl font-extrabold">{value.title}</h3>
+                    <h3 className="text-2xl font-extrabold sm:text-3xl">{value.title}</h3>
                     <p className="mt-3 text-muted">{value.text}</p>
                   </article>
                 </Reveal>
@@ -84,7 +84,7 @@ export default async function AboutPage() {
         </Reveal>
         <Reveal delay={150}>
           <p className="mb-4 inline-block rounded-lg bg-primary px-3 py-1.5 text-sm font-bold tracking-[0.18em] text-background uppercase">Auszeichnung</p>
-          <h2 className="text-5xl font-extrabold sm:text-6xl">Bester Kiez-Restaurant Berlins</h2>
+          <h2 className="text-4xl font-extrabold sm:text-6xl">Bester Kiez-Restaurant Berlins</h2>
           <p className="mt-6 text-lg text-muted md:text-xl">
             2022 zeichneten uns die Berliner Meisterköche als „Bester Kiez-Restaurant Berlins“ aus. Wir freuen uns darüber, vor allem aber über jeden Gast,
             der wiederkommt: Chili, Sichuan-Pfeffer, Knoblauch und Frühlingszwiebeln, mehr braucht gutes Essen oft nicht.

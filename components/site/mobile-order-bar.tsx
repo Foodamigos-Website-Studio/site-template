@@ -1,3 +1,5 @@
+import "@/app/order-bar.css"
+
 import { ButtonLink } from "@/components/ui/button-link"
 import { ORDER_PATH } from "@/lib/site-links"
 

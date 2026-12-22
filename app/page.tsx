@@ -1,16 +1,16 @@
 // Keep <SiteFaq />: the FAQ Max writes, with "What are you known for?" linking the dish pages.
 import type { Metadata } from "next"
 
-import { CtaBand } from "@/components/home/cta-band"
 import { Hero } from "@/components/home/hero"
-import { Highlights } from "@/components/home/highlights"
 import { Rumors } from "@/components/home/rumors"
 import { TwoStyles } from "@/components/home/two-styles"
 import { Visit } from "@/components/home/visit"
 import { SiteFaq } from "@/components/seo/site-faq"
+import { ButtonLink } from "@/components/ui/button-link"
+import { Reveal } from "@/components/ui/reveal"
 import { onlineShopOn } from "@/lib/modules"
-import { reservationsAvailable } from "@/lib/site-links"
 import { pageMetadata } from "@/lib/seo"
+import { ABOUT_PATH, reservationsAvailable } from "@/lib/site-links"
 import { getProject } from "@/lib/studio-api"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,13 +30,22 @@ export default async function Home() {
     <>
       <Hero shop={shop} reserve={reserve} />
       <TwoStyles shop={shop} />
-      <Highlights />
       <Visit shop={shop} />
       <Rumors />
       <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
         <SiteFaq />
       </div>
-      <CtaBand shop={shop} reserve={reserve} />
+      <section className="bg-primary text-background">
+        <Reveal className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-16 md:px-9 md:py-24 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-3xl">
+            <h2 className="text-4xl font-extrabold break-words sm:text-6xl lg:text-7xl">Lerne uns kennen</h2>
+            <p className="mt-5 text-lg md:text-xl">Rui, Peng und Valentin ziehen seit 2021 in Berlin Nudeln von Hand. Das ist unsere Geschichte.</p>
+          </div>
+          <ButtonLink href={ABOUT_PATH} variant="inverted" size="lg">
+            Über uns
+          </ButtonLink>
+        </Reveal>
+      </section>
     </>
   )
 }

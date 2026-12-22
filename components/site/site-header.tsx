@@ -50,8 +50,8 @@ export async function SiteHeader() {
             </ButtonLink>
           ) : null}
           {shop ? (
-            <ButtonLink href={ORDER_PATH} size="sm">
-              Bestellen
+            <ButtonLink href={ORDER_PATH} size="sm" className="max-md:hidden">
+              Jetzt bestellen
             </ButtonLink>
           ) : null}
           <MobileMenu

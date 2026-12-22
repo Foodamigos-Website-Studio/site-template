@@ -1,0 +1,6 @@
+/* Phones: keep the cookie banner above the fixed order bar. */
+@media (max-width: 767px) {
+  [data-slot="consent-banner"] {
+    bottom: 84px !important;
+  }
+}
