@@ -44,7 +44,7 @@ export default async function LocationsPage() {
             data-open={open || undefined}
             className="flex flex-col gap-4 rounded-lg border-2 border-foreground p-6 md:p-8 [&_a]:font-semibold [&_dl>div]:flex [&_dl>div]:justify-between [&_dl>div]:border-b [&_dl>div]:border-line [&_dl>div]:py-2 [&_dt]:font-semibold"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap content-start items-start justify-between gap-3 lg:min-h-[9.5rem]">
               <h2 translate="no" className="text-3xl font-extrabold md:text-4xl">{company.name}</h2>
               <span className={`rounded-lg px-3 py-1 text-sm font-bold ${open ? "bg-primary text-background" : "bg-soft text-muted"}`}>
                 {open ? "Jetzt geöffnet" : "Geschlossen"}
