@@ -1,10 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 
-import { PROJECT_UUID, STUDIO_API_URL } from "@/lib/config"
-
-const BASE = `${STUDIO_API_URL}/api/projects/${PROJECT_UUID}/shop`
+// Settings and signup go through the site's own /api/vip routes (same origin, no CORS), which call the site API.
 const SEEN_KEY = "vip-popup-seen"
 const DELAY_MS = 8000
 
@@ -38,11 +36,10 @@ export function VipPopup({ currency = "EUR" }: { currency?: string }) {
   const [firstName, setFirstName] = useState("")
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle")
   const [error, setError] = useState<string | null>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
-    fetch(`${BASE}/marketing-settings`, { headers: { Accept: "application/json" } })
+    fetch("/api/vip/settings", { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((json: { data?: { settings: Settings } }) => {
         if (cancelled) return
@@ -109,15 +106,10 @@ export function VipPopup({ currency = "EUR" }: { currency?: string }) {
     setStatus("sending")
     setError(null)
     try {
-      const response = await fetch(`${BASE}/subscriptions`, {
+      const response = await fetch("/api/vip/subscribe", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json", "x-preferred-locale": "de" },
-        body: JSON.stringify({
-          email,
-          first_name: firstName || undefined,
-          marketing_subscription_source: "storefront",
-          marketing_subscription_type: "vip_members",
-        }),
+        body: JSON.stringify({ email, first_name: firstName || undefined }),
       })
       if (response.ok) {
         setStatus("done")
@@ -155,7 +147,7 @@ export function VipPopup({ currency = "EUR" }: { currency?: string }) {
             if (e.target === e.currentTarget) close()
           }}
         >
-          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="vip-title" className="relative w-full max-w-md rounded-lg border-2 border-foreground bg-background p-6 shadow-2xl md:p-8">
+          <div role="dialog" aria-modal="true" aria-labelledby="vip-title" className="relative w-full max-w-md rounded-lg border-2 border-foreground bg-background p-6 shadow-2xl md:p-8">
             <button type="button" onClick={close} aria-label="Schließen" className="absolute top-3 right-3 flex size-10 cursor-pointer items-center justify-center rounded-lg text-2xl leading-none transition-colors hover:text-primary">
               ×
             </button>
