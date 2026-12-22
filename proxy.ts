@@ -8,6 +8,10 @@ import { backgroundRequest, menuRoute } from "@/lib/menu-route"
 import { LANGUAGE_COOKIE, menuLanguage } from "@/lib/translation"
 import { getProject } from "@/lib/studio-api"
 
+// Demo only: the manager asked for the demo shop at this address (the backend's shop link did not open it).
+// Remove this line to go back to the shop address from the site API.
+const DEMO_SHOP_URL = "https://wencheng.staging.foodamigos-shop.com"
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
@@ -21,7 +25,7 @@ export async function proxy(request: NextRequest) {
       shopOn,
       embedDomain: ONLINE_SHOP_EMBED_DOMAIN,
       embedOrigin: ONLINE_SHOP_EMBED_ORIGIN,
-      onlineShopUrl: project?.online_shop_url ?? null,
+      onlineShopUrl: DEMO_SHOP_URL ?? project?.online_shop_url ?? null,
       // F-WT: the visitor's DE/EN choice, else the site's language. The link's ?lng= first (WT.QF0.5: v0's preview
       // proxy drops the cookie), then the cookie (components/site/language-switch.tsx).
       language: menuLanguage({ query: request.nextUrl.searchParams.get("lng"), cookie: request.cookies.get(LANGUAGE_COOKIE)?.value }, SITE_LANGUAGE),
@@ -58,8 +62,8 @@ export const config = {
     "/cookie-richtlinie",
     "/coupons",
     "/angebote",
-    "/reservations",
     "/reservierungen",
+    "/reservations",
     "/gift-cards",
     "/gutscheine",
     "/location-and-hours",
