@@ -39,6 +39,7 @@ export default async function Home() {
       <Visit shop={shop} />
       <MarqueeBanner />
       <Rumors />
+      <FollowUs socials={project?.socials} />
       <AppPromo shop={shop} logoUrl={project?.logo_url} name={project?.name ?? "Wen Cheng"} />
       <div className="mx-auto max-w-4xl px-5 py-16 empty:hidden md:px-9">
         <SiteFaq />
@@ -54,7 +55,6 @@ export default async function Home() {
           </ButtonLink>
         </Reveal>
       </section>
-      <FollowUs socials={project?.socials} />
     </>
   )
 }
